@@ -148,11 +148,11 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       }
 
       // Painted bicycle courier rides cleanly across the cobblestone street
-      const bikeW = vw < 640 ? 250 : 340;
-      const startX = -bikeW - 24;
+      const bikeW = vw < 640 ? 250 : vw < 1024 ? 320 : 380;
+      const startX = -bikeW - 30;
       const stopX = vw * 0.5 - bikeW * 0.5;
       const bikePx = startX + (stopX - startX) * rideP;
-      const pedalingBob = p < 0.52 ? Math.sin(rideP * Math.PI * 10) * 4.5 : 0;
+      const pedalingBob = p < 0.52 ? Math.sin(rideP * Math.PI * 10) * 3.5 : 0;
       const brakeTilt = Math.sin(brakeP * Math.PI) * -2.2;
 
       if (bikeWrapRef.current) {
@@ -288,7 +288,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
           ref={bgRef}
           src={ASSETS.heritageBg}
           alt=""
-          className="w-full h-full object-cover object-[center_65%]"
+          className="w-full h-full object-cover object-[center_72%]"
           style={{ willChange: 'transform', transform: 'scale(1.06)' }}
         />
         {/* Soft golden-hour atmospheric glaze for crisp headline readability */}
@@ -351,33 +351,33 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
         </p>
       </div>
 
-      {/* Street Stage hosting the Hand-Painted Bicycle Courier */}
-      <div className="relative flex-1 overflow-hidden pointer-events-none">
-        {/* Bell Ring Speech Bubble */}
-        <div
-          ref={bellBubbleRef}
-          className="absolute bottom-[46%] sm:bottom-[50%] left-1/2 px-4 py-1.5 rounded-full bg-[#8b1526] text-[#f7e2a8] border border-[#f7e2a8] shadow-xl text-xs font-black z-20"
-          style={{ opacity: 0, transition: 'opacity 0.22s ease' }}
-        >
-          🔔 TRING! TRING!
-        </div>
+      {/* Street Stage spacer */}
+      <div className="relative flex-1 pointer-events-none" />
 
-        {/* Painted Watercolor Bicycle Courier (pure GPU translate3d!) */}
+      {/* Bell Ring Speech Bubble anchored right above the handlebar bell */}
+      <div
+        ref={bellBubbleRef}
+        className="absolute bottom-[36%] sm:bottom-[42%] lg:bottom-[46%] left-1/2 px-4 py-1.5 rounded-full bg-[#8b1526] text-[#f7e2a8] border border-[#f7e2a8] shadow-xl text-xs font-black z-30 pointer-events-none"
+        style={{ opacity: 0, transition: 'opacity 0.22s ease' }}
+      >
+        🔔 TRING! TRING!
+      </div>
+
+      {/* Painted Watercolor Bicycle Courier anchored DIRECTLY to viewport bottom so tires rest ON the cobblestones! */}
+      <div
+        ref={bikeWrapRef}
+        className="absolute bottom-[12%] sm:bottom-[10.5%] lg:bottom-[9.5%] left-0 w-[250px] sm:w-[320px] lg:w-[380px] z-[18] pointer-events-none"
+        style={{ willChange: 'transform' }}
+      >
+        {/* Ground contact shadow directly underneath the two tire rims */}
         <div
-          ref={bikeWrapRef}
-          className="absolute bottom-[6%] sm:bottom-[7%] left-0 w-[250px] sm:w-[340px] z-10"
-          style={{ willChange: 'transform' }}
-        >
-          {/* Soft ground contact shadow under tires */}
-          <div
-            className="absolute left-[14%] right-[12%] bottom-[5%] h-4 rounded-full bg-[#4a0711]/25 blur-sm pointer-events-none"
-            aria-hidden="true"
-          />
-          <CutoutCourier
-            src={ASSETS.cycleCourier}
-            alt="Royal Gujarati wedding cycle courier"
-          />
-        </div>
+          className="absolute left-[15%] right-[14%] bottom-[7.5%] h-3.5 rounded-full bg-[#3b1c0e]/35 blur-[6px] pointer-events-none"
+          aria-hidden="true"
+        />
+        <CutoutCourier
+          src={ASSETS.cycleCourier}
+          alt="Royal Gujarati wedding cycle courier"
+        />
       </div>
 
       {/* Flying Wax-Sealed Envelope launching from the marigold basket -> EXACT EnvelopeGate size! */}
@@ -404,12 +404,12 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
         </div>
       </div>
 
-      {/* Bottom Interactive Controls */}
-      <div className="relative z-40 pb-6 pt-3 px-4 flex flex-col items-center gap-2">
+      {/* Bottom Interactive Controls (compact on bottom edge so street stays open!) */}
+      <div className="relative z-40 pb-2.5 pt-1 px-4 flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={startAutoSend}
-          className="px-6 py-3 rounded-full bg-gradient-to-r from-[#8b1526] via-[#a61c30] to-[#720f1e] text-[#f7e2a8] border border-[#f7e2a8]/80 shadow-xl text-sm font-bold flex items-center gap-2 cursor-pointer hover:brightness-110 active:scale-95 transition"
+          className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#8b1526] via-[#a61c30] to-[#720f1e] text-[#f7e2a8] border border-[#f7e2a8]/80 shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer hover:brightness-110 active:scale-95 transition"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>{autoPlaying ? t.cycleCaption2 : t.cycleSendBtn}</span>
