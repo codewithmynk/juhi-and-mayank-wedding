@@ -75,7 +75,7 @@ function CutoutCourier({ src, alt }) {
 }
 
 /**
- * Luxury hand-painted Vadodara Pol Street -> Royal Watercolor Cycle Courier ->
+ * Luxury hand-painted Heritage Pol Street -> Royal Watercolor Cycle Courier ->
  * Brass Bell Chime -> Wax-Sealed Envelope Launch -> Seamless 3D Envelope Handoff!
  */
 export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }) {
@@ -140,7 +140,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       const bellOn = p >= 0.44 && p <= 0.65;
       const backdropBlend = seg(p, 0.68, 1.0);
 
-      // Gentle cinematic camera pan & push-in across the painted Vadodara Pol street
+      // Gentle cinematic camera pan & push-in across the painted heritage pol street
       if (bgRef.current) {
         const panX = (0.5 - rideP) * 5; // subtle -2.5% -> +2.5% pan
         const zoom = 1.06 + rideP * 0.06 + launchP * 0.06;
@@ -282,11 +282,11 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       aria-modal="true"
       aria-label={t.couple}
     >
-      {/* Full-bleed Hand-Painted Watercolor Vadodara Pol Background */}
+      {/* Full-bleed Hand-Painted Watercolor Heritage Pol Background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <img
           ref={bgRef}
-          src={ASSETS.vadodaraBg}
+          src={ASSETS.heritageBg}
           alt=""
           className="w-full h-full object-cover object-[center_65%]"
           style={{ willChange: 'transform', transform: 'scale(1.06)' }}
@@ -301,7 +301,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
         />
       </div>
 
-      {/* Gentle falling rose petals drifting through the Vadodara breeze! */}
+      {/* Gentle falling rose petals drifting through the breeze! */}
       <RosePetalFall active density="light" />
 
       {/* Solid Ivory Tabletop Blend Layer (transitions seamlessly into EnvelopeGate!) */}
