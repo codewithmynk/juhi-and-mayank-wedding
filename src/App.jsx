@@ -189,24 +189,36 @@ export default function App() {
           <div className="w-full max-w-md h-[100dvh] bg-gradient-to-b from-red-950 via-[#3b0707] to-stone-950 text-amber-50 overflow-hidden shadow-2xl border-x border-amber-500/20">
             {activeGame === 'jaan' && (
               <JaanDashGame
+                lang={lang}
                 teamSide={familySide}
                 kidsMode={kidsMode}
+                bestScore={bestScores.jaan}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />
             )}
             {activeGame === 'joota' && (
               <JootaChupaiGame
+                lang={lang}
                 teamSide={familySide}
                 kidsMode={kidsMode}
+                bestScore={bestScores.joota}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />
             )}
             {activeGame === 'garba' && (
               <GarbaBeatGame
+                lang={lang}
                 teamSide={familySide}
                 kidsMode={kidsMode}
+                bestScore={bestScores.garba}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />
@@ -215,22 +227,34 @@ export default function App() {
               <ShaadiTriviaGame
                 lang={lang}
                 teamSide={familySide}
+                kidsMode={kidsMode}
+                bestScore={bestScores.trivia}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />
             )}
             {activeGame === 'subway' && (
               <VarghodoSubwayGame
+                lang={lang}
                 teamSide={familySide}
                 kidsMode={kidsMode}
+                bestScore={bestScores.subway}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />
             )}
             {activeGame === 'royale' && (
               <MojdiRoyaleGame
+                lang={lang}
                 teamSide={familySide}
                 kidsMode={kidsMode}
+                bestScore={bestScores.royale}
+                muted={!musicPlaying}
+                onToggleMute={handleToggleMusic}
                 onFinish={handleGameFinish}
                 onClose={() => setActiveGame(null)}
               />

@@ -1,154 +1,321 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Eye, EyeOff, RotateCcw, Trophy, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { pick, rand, useLatestRef } from './shared/gameHelpers';
+import { useGameLoop } from './shared/useGameLoop';
+import GameShell, { GameOverlay } from './shared/GameShell';
 import { sfx } from '../utils/audio';
 
-// ============================================================================
-// 4. GAME 2: JOOTA CHUPAI HEIST (HOLD TO SNEAK)
-// ============================================================================
-export default function JootaChupaiGame({ teamSide, kidsMode, onFinish, onClose }) {
+const EXCUSES = {
+  gu: [
+    'કાકા, હું તો ખાલી જોતી હતી કે મયંકની મોજડી ફિટ થાય છે કે નહીં!',
+    'અમે તો સાફ કરવા માટે ઉપાડી હતી!',
+    'જૂતા છુપાવવાની પ્રેક્ટિસ ચાલી રહી હતી કાકા!',
+  ],
+  en: [
+    '"Kaka, I was just checking if the Mojari fits properly!"',
+    '"I was polishing them for the Hastmelap!"',
+    '"Just testing the security of the Mandap, Kaka!"',
+  ],
+};
+
+export default function JootaChupaiGame({
+  lang = 'gu',
+  teamSide,
+  kidsMode,
+  bestScore = 0,
+  muted,
+  onToggleMute,
+  onFinish,
+  onClose,
+}) {
   const [progress, setProgress] = useState(0);
-  const [guardLooking, setGuardLooking] = useState(false);
+  const [guardState, setGuardState] = useState('sleeping'); // sleeping | turning | looking
   const [sneaking, setSneaking] = useState(false);
-  const [status, setStatus] = useState('playing'); // playing | caught | won
+  const [status, setStatus] = useState('playing'); // playing | paused | caught | won
   const [score, setScore] = useState(0);
+  const [excuse, setExcuse] = useState('');
 
-  useEffect(() => {
-    if (status !== 'playing') return;
-    const cycleMs = kidsMode ? 2400 : 1650;
-    const interval = setInterval(() => {
-      setGuardLooking((prev) => {
-        const next = !prev;
-        if (next) sfx.playTone(520, 'square', 0.08, 0.06);
-        return next;
-      });
-    }, cycleMs);
-    return () => clearInterval(interval);
-  }, [status, kidsMode]);
+  const simRef = useRef({
+    progress: 0,
+    score: 0,
+    guardState: 'sleeping',
+    guardTimer: 1.9,
+    sneaking: false,
+    reported: false,
+  });
 
+  const kidsRef = useLatestRef(kidsMode);
+  const langRef = useLatestRef(lang);
+  const onFinishRef = useLatestRef(onFinish);
+
+  const setHold = useCallback((active) => {
+    if (active) sfx.init();
+    simRef.current.sneaking = active;
+    setSneaking(active);
+  }, []);
+
+  // Keyboard hold support
   useEffect(() => {
-    if (status !== 'playing') return;
-    const tick = setInterval(() => {
-      if (sneaking) {
-        if (guardLooking) {
+    const down = (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        if (status === 'playing') setHold(true);
+      }
+    };
+    const up = (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowRight') setHold(false);
+    };
+    const blur = () => setHold(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, [setHold, status]);
+
+  useGameLoop((dt) => {
+    const s = simRef.current;
+    const isKids = kidsRef.current;
+
+    // 3-state fair telegraph cycle: sleeping -> turning (warning!) -> looking
+    s.guardTimer -= dt;
+    if (s.guardTimer <= 0) {
+      if (s.guardState === 'sleeping') {
+        s.guardState = 'turning';
+        s.guardTimer = isKids ? 0.85 : 0.58;
+        sfx.playTone(430, 'triangle', 0.08, 0.06);
+        setGuardState('turning');
+      } else if (s.guardState === 'turning') {
+        s.guardState = 'looking';
+        s.guardTimer = isKids ? rand(1.1, 1.65) : rand(1.25, 2.0);
+        sfx.playTone(580, 'square', 0.1, 0.06);
+        setGuardState('looking');
+      } else {
+        s.guardState = 'sleeping';
+        s.guardTimer = isKids ? rand(1.75, 2.75) : rand(1.25, 2.25);
+        setGuardState('sleeping');
+      }
+    }
+
+    if (s.sneaking) {
+      if (s.guardState === 'looking') {
+        if (!s.reported) {
+          s.reported = true;
+          s.sneaking = false;
+          setSneaking(false);
+          setExcuse(pick(EXCUSES[langRef.current]));
           sfx.playHit();
           setStatus('caught');
-          onFinish('joota', score);
-        } else {
-          setProgress((p) => {
-            const next = Math.min(100, p + (kidsMode ? 4.2 : 3.2));
-            setScore((s) => s + 3);
-            if (next >= 100) {
-              sfx.playWin();
-              const bonus = 150;
-              setScore((s) => {
-                onFinish('joota', s + bonus);
-                return s + bonus;
-              });
-              setStatus('won');
-            }
-            return next;
-          });
+          onFinishRef.current('joota', Math.round(s.score));
         }
+        return;
       }
-    }, 80);
-    return () => clearInterval(tick);
-  }, [sneaking, guardLooking, status, kidsMode]);
+
+      const speed = isKids ? 28 : 22;
+      const step = speed * dt;
+      s.progress = Math.min(100, s.progress + step);
+      s.score += step * 2.2;
+      setProgress(s.progress);
+      setScore(Math.round(s.score));
+
+      if (s.progress >= 100 && !s.reported) {
+        s.reported = true;
+        s.sneaking = false;
+        setSneaking(false);
+        const finalScore = Math.round(s.score) + 150;
+        setScore(finalScore);
+        sfx.playWin();
+        setStatus('won');
+        onFinishRef.current('joota', finalScore);
+      }
+    }
+  }, status === 'playing');
 
   const reset = () => {
+    simRef.current = {
+      progress: 0,
+      score: 0,
+      guardState: 'sleeping',
+      guardTimer: 1.9,
+      sneaking: false,
+      reported: false,
+    };
     setProgress(0);
-    setGuardLooking(false);
+    setGuardState('sleeping');
     setSneaking(false);
-    setStatus('playing');
     setScore(0);
+    setExcuse('');
+    setStatus('playing');
   };
 
-  return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-purple-950 via-red-950 to-amber-950 text-amber-50 p-3 select-none">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xl">👞</span>
-          <div>
-            <h3 className="font-bold text-amber-300 text-base leading-tight">Joota Chupai Heist</h3>
-            <p className="text-[11px] text-amber-200/75">Hold to sneak • Release when Kaka looks!</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-amber-400 text-red-950 font-black text-sm">
-            {score} pts
-          </span>
-          <button onClick={onClose} className="p-2 rounded-full bg-white/10">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
+  const guardBanner = {
+    sleeping: {
+      cls: 'bg-emerald-600/95 border-emerald-300/60 text-white',
+      txt:
+        lang === 'gu'
+          ? '😴 કાકા ઊંઘે છે! ધીમેથી આગળ વધો!'
+          : '😴 COAST CLEAR! HOLD TO SNEAK!',
+    },
+    turning: {
+      cls: 'bg-amber-500 border-yellow-200 text-red-950 animate-pulse',
+      txt:
+        lang === 'gu'
+          ? '⚠️ ચેતવણી! કાકા ફરી રહ્યા છે...'
+          : '⚠️ WARNING! KAKA IS TURNING...',
+    },
+    looking: {
+      cls: 'bg-red-600 border-red-200 text-white shadow-lg shadow-red-600/40',
+      txt:
+        lang === 'gu'
+          ? '👀 કાકા જોઈ રહ્યા છે! હલશો નહીં!'
+          : '👀 KAKA IS LOOKING! FREEZE!',
+    },
+  }[guardState];
 
-      <div className="relative flex-1 rounded-2xl border-2 border-amber-400/30 bg-black/35 p-4 flex flex-col justify-between items-center overflow-hidden">
-        {/* Guard Status */}
-        <div
-          className={`w-full py-3 px-4 rounded-2xl text-center font-black text-base transition-all ${
-            guardLooking
-              ? 'bg-red-600 text-white animate-pulse shadow-lg shadow-red-600/40'
-              : 'bg-emerald-600/90 text-white'
+  return (
+    <GameShell
+      lang={lang}
+      icon="👞"
+      title={lang === 'gu' ? 'જૂતા ચુપાઈ (Joota Heist)' : 'Joota Chupai Heist'}
+      subtitle={
+        lang === 'gu'
+          ? 'દબાવી રાખીને આગળ વધો • કાકા જુએ ત્યારે છોડી દો!'
+          : 'Hold to sneak • Release when Kaka turns!'
+      }
+      score={score}
+      bestScore={bestScore}
+      kidsMode={kidsMode}
+      muted={muted}
+      paused={status === 'paused'}
+      themeClass="from-purple-950 via-red-950 to-amber-950"
+      onToggleMute={onToggleMute}
+      onTogglePause={
+        status === 'playing' || status === 'paused'
+          ? () => setStatus((s) => (s === 'playing' ? 'paused' : 'playing'))
+          : undefined
+      }
+      onClose={onClose}
+      footer={
+        <button
+          type="button"
+          onPointerDown={() => status === 'playing' && setHold(true)}
+          onPointerUp={() => setHold(false)}
+          onPointerLeave={() => setHold(false)}
+          onPointerCancel={() => setHold(false)}
+          className={`w-full h-20 sm:h-24 rounded-2xl font-black text-lg sm:text-xl tracking-wide shadow-lg cursor-pointer transition-all active:scale-95 flex items-center justify-center gap-2 touch-none ${
+            sneaking
+              ? 'bg-emerald-400 text-emerald-950 ring-4 ring-emerald-200/60'
+              : 'bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950'
           }`}
         >
-          {guardLooking ? '👀 KAKA IS LOOKING! FREEZE!' : '😴 COAST CLEAR! SNEAK NOW!'}
+          {sneaking
+            ? lang === 'gu'
+              ? '🥷 ધીમેથી ચાલો છો...'
+              : '🥷 SNEAKING...'
+            : lang === 'gu'
+            ? '👇 દબાવી રાખો (HOLD TO SNEAK)'
+            : '👇 HOLD TO SNEAK'}
+        </button>
+      }
+    >
+      <div className="relative flex-1 rounded-2xl border-2 border-amber-400/35 bg-black/40 p-4 flex flex-col justify-between items-center overflow-hidden">
+        {/* Guard Spotlight Effect */}
+        {guardState === 'looking' && (
+          <div
+            className="absolute inset-0 bg-red-600/20 pointer-events-none transition-opacity"
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Guard Status Banner */}
+        <div
+          className={`relative z-10 w-full py-3 px-4 rounded-2xl border text-center font-black text-sm sm:text-base transition-all ${guardBanner.cls}`}
+        >
+          {guardBanner.txt}
         </div>
 
-        {/* Pedestal & Runner Track */}
-        <div className="w-full my-auto space-y-4">
-          <div className="flex justify-between items-center px-2 text-3xl">
-            <span>🥷</span>
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-300">
-              {Math.round(progress)}% TO MOJARI
-            </span>
-            <span>👞✨</span>
+        {/* Visual Kaka Watcher */}
+        <div className="relative z-10 my-auto flex flex-col items-center">
+          <div
+            className={`w-24 h-24 rounded-full flex items-center justify-center text-5xl border-4 transition-all duration-300 ${
+              guardState === 'looking'
+                ? 'bg-red-700/80 border-red-200 scale-110 shadow-[0_0_40px_rgba(239,68,68,0.6)]'
+                : guardState === 'turning'
+                ? 'bg-amber-500/80 border-yellow-200 rotate-12'
+                : 'bg-emerald-900/60 border-emerald-400/50'
+            }`}
+          >
+            {guardState === 'looking' ? '🧐' : guardState === 'turning' ? '🤔' : '😴'}
           </div>
+          <span className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-300 tabular-nums">
+            {Math.round(progress)}% {lang === 'gu' ? 'મોજડી સુધી' : 'TO MOJARI'}
+          </span>
+        </div>
 
-          <div className="w-full h-6 bg-white/10 rounded-full overflow-hidden p-1 border border-amber-400/40">
+        {/* Stealth Runner Track */}
+        <div className="relative z-10 w-full space-y-2 pb-1">
+          <div className="relative w-full h-11 flex items-center">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-75"
+              className="absolute text-3xl transition-transform duration-75"
+              style={{ left: `calc(${Math.min(88, progress)}% )` }}
+            >
+              {sneaking ? '🏃‍♀️' : '🥷'}
+            </div>
+            <div className="absolute right-0 text-3xl">👞✨</div>
+          </div>
+          <div className="w-full h-4 bg-white/10 rounded-full overflow-hidden p-0.5 border border-amber-400/40">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
 
-        {status !== 'playing' && (
-          <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-5 text-center">
-            <div className="text-5xl mb-2">{status === 'won' ? '🏆' : '😅'}</div>
-            <h4 className="text-xl font-black text-amber-300">
-              {status === 'won' ? 'Mojari Stolen! Saali Squad Wins!' : 'Caught by Alert Kaka!'}
-            </h4>
-            <p className="text-xs text-amber-100 mt-1 max-w-xs">
-              {status === 'won'
-                ? `Mynk owes ₹11,001 Shagun! +${score} pts added!`
-                : 'AI Excuse: "Kaka, I was just checking if the Mojari fits properly!"'}
-            </p>
-            <button
-              onClick={reset}
-              className="mt-4 px-6 py-3.5 rounded-2xl bg-amber-400 text-red-950 font-black text-base flex items-center gap-2 active:scale-95"
-            >
-              <RotateCcw className="w-5 h-5" /> Try Again
-            </button>
-          </div>
+        {status === 'paused' && (
+          <GameOverlay
+            lang={lang}
+            emoji="⏸️"
+            title={lang === 'gu' ? 'ગેમ થોભાવી છે' : 'Paused'}
+            teamSide={teamSide}
+            primaryLabel={lang === 'gu' ? 'ચાલુ રાખો' : 'Resume'}
+            onPrimary={() => setStatus('playing')}
+            secondaryLabel={lang === 'gu' ? 'ફરી શરૂ કરો' : 'Restart'}
+            onSecondary={reset}
+          />
+        )}
+
+        {(status === 'won' || status === 'caught') && (
+          <GameOverlay
+            lang={lang}
+            emoji={status === 'won' ? '🏆' : '😅'}
+            title={
+              status === 'won'
+                ? lang === 'gu'
+                  ? 'મોજડી ચોરાઈ ગઈ! વાહ!'
+                  : 'Mojari Stolen! Saali Squad Wins!'
+                : lang === 'gu'
+                ? 'કાકાએ પકડી લીધા!'
+                : 'Caught by Alert Kaka!'
+            }
+            message={
+              status === 'won'
+                ? lang === 'gu'
+                  ? 'મયંક પાસેથી ₹૧૧,૦૦૧ શગુન પાકું!'
+                  : 'Mynk owes ₹11,001 Shagun!'
+                : excuse
+            }
+            score={score}
+            bestScore={Math.max(bestScore, score)}
+            teamSide={teamSide}
+            primaryLabel={lang === 'gu' ? 'ફરી રમો' : 'Try Again'}
+            onPrimary={reset}
+            secondaryLabel={lang === 'gu' ? 'બહાર જાઓ' : 'Exit'}
+            onSecondary={onClose}
+          />
         )}
       </div>
-
-      <button
-        onPointerDown={() => {
-          sfx.init();
-          setSneaking(true);
-        }}
-        onPointerUp={() => setSneaking(false)}
-        onPointerLeave={() => setSneaking(false)}
-        className={`mt-3 h-24 rounded-2xl font-black text-xl tracking-wide shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2 touch-none ${
-          sneaking
-            ? 'bg-emerald-400 text-emerald-950'
-            : 'bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950'
-        }`}
-      >
-        {sneaking ? '🥷 SNEAKING...' : '👇 HOLD TO SNEAK'}
-      </button>
-    </div>
+    </GameShell>
   );
 }
-
