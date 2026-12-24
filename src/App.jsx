@@ -93,6 +93,15 @@ export default function App() {
     music.setDucked(!!activeGame);
   }, [activeGame]);
 
+  // Lock background page scroll until the envelope is opened
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = opened ? '' : 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [opened]);
+
   // Switch music mood to match the active section
   useEffect(() => {
     if (!opened || activeGame) return;
@@ -278,88 +287,92 @@ export default function App() {
         </div>
       ) : null}
 
-      <Navbar
-        lang={lang}
-        t={t}
-        kidsMode={kidsMode}
-        musicPlaying={musicPlaying}
-        onToggleKids={() => setKidsMode((k) => !k)}
-        onToggleLang={() => setLang(lang === 'gu' ? 'en' : 'gu')}
-        onToggleMusic={handleToggleMusic}
-        onGoHome={() => switchTab('card')}
-      />
+      {opened && (
+        <>
+          <Navbar
+            lang={lang}
+            t={t}
+            kidsMode={kidsMode}
+            musicPlaying={musicPlaying}
+            onToggleKids={() => setKidsMode((k) => !k)}
+            onToggleLang={() => setLang(lang === 'gu' ? 'en' : 'gu')}
+            onToggleMusic={handleToggleMusic}
+            onGoHome={() => switchTab('card')}
+          />
 
-      <main className="flex-1 pb-dock">
-        {activeTab === 'card' && (
-          <MotionKankotri
-            lang={lang}
-            t={t}
-            familySide={familySide}
-            teamPoints={teamPoints}
-            onSelectSide={handleSelectSide}
-            onOpenGames={() => switchTab('games')}
-            onLaunchGame={handleLaunchGame}
-            onOpenSchedule={() => switchTab('schedule')}
-            onShareWhatsApp={handleShareWhatsApp}
-            onReplayEnvelope={handleReplayEnvelope}
-            onMoodChange={handleMoodChange}
-          />
-        )}
-        {activeTab === 'schedule' && (
-          <ScheduleView
-            lang={lang}
-            t={t}
-            familySide={familySide}
-            scheduleFilter={scheduleFilter}
-            teamPoints={teamPoints}
-            onFilterChange={setScheduleFilter}
-            onEventFocus={(mood) => music.setMood(mood)}
-          />
-        )}
-        {activeTab === 'games' && (
-          <GamesArcade
-            lang={lang}
-            t={t}
-            familySide={familySide}
-            teamPoints={teamPoints}
-            bestScores={bestScores}
-            onLaunchGame={handleLaunchGame}
-          />
-        )}
-      </main>
+          <main className="flex-1 pb-dock">
+            {activeTab === 'card' && (
+              <MotionKankotri
+                lang={lang}
+                t={t}
+                familySide={familySide}
+                teamPoints={teamPoints}
+                onSelectSide={handleSelectSide}
+                onOpenGames={() => switchTab('games')}
+                onLaunchGame={handleLaunchGame}
+                onOpenSchedule={() => switchTab('schedule')}
+                onShareWhatsApp={handleShareWhatsApp}
+                onReplayEnvelope={handleReplayEnvelope}
+                onMoodChange={handleMoodChange}
+              />
+            )}
+            {activeTab === 'schedule' && (
+              <ScheduleView
+                lang={lang}
+                t={t}
+                familySide={familySide}
+                scheduleFilter={scheduleFilter}
+                teamPoints={teamPoints}
+                onFilterChange={setScheduleFilter}
+                onEventFocus={(mood) => music.setMood(mood)}
+              />
+            )}
+            {activeTab === 'games' && (
+              <GamesArcade
+                lang={lang}
+                t={t}
+                familySide={familySide}
+                teamPoints={teamPoints}
+                bestScores={bestScores}
+                onLaunchGame={handleLaunchGame}
+              />
+            )}
+          </main>
 
-      {/* Fixed Bottom 3-Tab Royal Dock */}
-      <nav
-        aria-label="Primary navigation"
-        className="fixed bottom-0 inset-x-0 z-40 bg-[#5c0a16]/95 backdrop-blur-md border-t border-[#d4af37]/45 px-2 pt-1.5"
-        style={{ paddingBottom: 'max(0.4rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="max-w-md mx-auto grid grid-cols-3 gap-1.5">
-          {[
-            { id: 'card', icon: Sparkles, label: t.tabCard },
-            { id: 'schedule', icon: Calendar, label: t.tabSchedule },
-            { id: 'games', icon: Gamepad2, label: t.tabGames },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchTab(tab.id)}
-                className={`h-13 rounded-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
-                  active
-                    ? 'bg-[#f7e2a8] text-[#4a0711] font-extrabold shadow-md'
-                    : 'text-[#f7e2a8]/80 font-semibold hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="text-[11px]">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+          {/* Fixed Bottom 3-Tab Royal Dock */}
+          <nav
+            aria-label="Primary navigation"
+            className="fixed bottom-0 inset-x-0 z-40 bg-[#5c0a16]/95 backdrop-blur-md border-t border-[#d4af37]/45 px-2 pt-1.5"
+            style={{ paddingBottom: 'max(0.4rem, env(safe-area-inset-bottom, 0px))' }}
+          >
+            <div className="max-w-md mx-auto grid grid-cols-3 gap-1.5">
+              {[
+                { id: 'card', icon: Sparkles, label: t.tabCard },
+                { id: 'schedule', icon: Calendar, label: t.tabSchedule },
+                { id: 'games', icon: Gamepad2, label: t.tabGames },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => switchTab(tab.id)}
+                    className={`h-13 rounded-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
+                      active
+                        ? 'bg-[#f7e2a8] text-[#4a0711] font-extrabold shadow-md'
+                        : 'text-[#f7e2a8]/80 font-semibold hover:bg-white/10'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="text-[11px]">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </>
+      )}
     </div>
   );
 }

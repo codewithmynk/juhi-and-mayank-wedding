@@ -172,12 +172,17 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
   const whooshPlayedRef = useRef(false);
   const completedRef = useRef(false);
   const lastTouchYRef = useRef(null);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const finishIntro = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    onComplete();
-  }, [onComplete]);
+    onCompleteRef.current();
+  }, []);
 
   const startAutoSend = useCallback(() => {
     sfx.init();
@@ -202,10 +207,10 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
 
     const applyScene = (p) => {
       const vw = window.innerWidth || 390;
-      const rideP = easeInOutCubic(seg(p, 0, 0.56));
-      const launchP = easeOutCubic(seg(p, 0.58, 0.96));
-      const bellOn = p >= 0.42 && p <= 0.64;
-      const fadeOut = seg(p, 0.9, 1.0);
+      const rideP = easeInOutCubic(seg(p, 0, 0.50));
+      const launchP = easeOutCubic(seg(p, 0.62, 0.96));
+      const bellOn = p >= 0.44 && p <= 0.64;
+      const backdropBlend = seg(p, 0.68, 1.0);
 
       // Compute pixel positions using GPU translate3d ONLY (zero layout thrash!)
       const startX = -Math.min(280, vw * 0.72);
@@ -259,20 +264,24 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       }
 
       if (barRef.current) barRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-      if (rootRef.current) rootRef.current.style.opacity = `${(1 - fadeOut).toFixed(3)}`;
+      // Blend smoothly into the SOLID warm ivory envelope tabletop (NEVER transparent over the Kankotri!)
+      if (rootRef.current && backdropBlend > 0.01) {
+        const bgAlpha = backdropBlend.toFixed(3);
+        rootRef.current.style.backgroundImage = `linear-gradient(180deg, rgba(255,253,248,${bgAlpha}) 0%, rgba(245,236,224,${bgAlpha}) 55%, rgba(230,214,195,${bgAlpha}) 100%), linear-gradient(180deg, #fce8cb 0%, #f9d6b3 42%, #f4e6d2 74%, #e2cbb0 100%)`;
+      }
 
       // Update caption state only on phase crossings
-      const nextPhase = p < 0.42 ? 0 : p < 0.62 ? 1 : 2;
+      const nextPhase = p < 0.42 ? 0 : p < 0.64 ? 1 : 2;
       if (nextPhase !== phaseRef.current) {
         phaseRef.current = nextPhase;
         setPhaseLabel(nextPhase);
       }
 
-      if (p >= 0.44 && !bellPlayedRef.current) {
+      if (p >= 0.46 && !bellPlayedRef.current) {
         bellPlayedRef.current = true;
         sfx.playCycleBell();
       }
-      if (p >= 0.6 && !whooshPlayedRef.current) {
+      if (p >= 0.63 && !whooshPlayedRef.current) {
         whooshPlayedRef.current = true;
         sfx.playEnvelopeWhoosh();
       }
@@ -281,8 +290,10 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
     const onWheel = (e) => {
       autoRef.current = false;
       setAutoPlaying(false);
-      velRef.current = clamp(velRef.current + e.deltaY * 0.00045, -0.04, 0.06);
-      targetRef.current = clamp(targetRef.current + e.deltaY * 0.0009, 0, 1);
+      // Cap per-event delta so MacBook trackpads & rapid scrolls NEVER skip past Tring-Tring!
+      const step = clamp(e.deltaY * 0.00042, -0.025, 0.025);
+      velRef.current = clamp(velRef.current + step * 0.25, -0.009, 0.009);
+      targetRef.current = clamp(targetRef.current + step, 0, 1);
     };
 
     const onTouchStart = (e) => {
@@ -295,9 +306,9 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       lastTouchYRef.current = e.touches[0].clientY;
       autoRef.current = false;
       setAutoPlaying(false);
-      const delta = dy * 0.0028;
-      velRef.current = clamp(delta * 0.45, -0.04, 0.06);
-      targetRef.current = clamp(targetRef.current + delta, 0, 1);
+      const step = clamp(dy * 0.0014, -0.03, 0.03);
+      velRef.current = clamp(step * 0.25, -0.01, 0.01);
+      targetRef.current = clamp(targetRef.current + step, 0, 1);
     };
 
     const onTouchEnd = () => {
@@ -309,17 +320,19 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       last = now;
 
       if (autoRef.current) {
-        targetRef.current = clamp(targetRef.current + dt * 0.28, 0, 1);
-      } else if (Math.abs(velRef.current) > 0.0004) {
+        // Gentle slower pacing during the "Tring-Tring!" arrival beat so guests savor it
+        const speed = currentRef.current >= 0.44 && currentRef.current <= 0.62 ? 0.14 : 0.24;
+        targetRef.current = clamp(targetRef.current + dt * speed, 0, 1);
+      } else if (Math.abs(velRef.current) > 0.0003) {
         targetRef.current = clamp(targetRef.current + velRef.current, 0, 1);
-        velRef.current *= 0.88;
+        velRef.current *= 0.84;
       }
 
-      currentRef.current += (targetRef.current - currentRef.current) * 0.16;
+      currentRef.current += (targetRef.current - currentRef.current) * 0.12;
       const p = clamp(currentRef.current);
       applyScene(p);
 
-      if (p >= 0.985 && !completedRef.current) {
+      if (p >= 0.992 && !completedRef.current) {
         finishIntro();
         return;
       }
