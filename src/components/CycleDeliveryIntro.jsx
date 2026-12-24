@@ -4,62 +4,67 @@ import { sfx } from '../utils/audio';
 import { clamp, easeInOutCubic, easeOutCubic, seg } from '../utils/scrollMotion';
 
 /**
- * Hand-crafted vintage royal bicycle courier SVG with spinning spoked wheels,
- * pedaling crankset, billowing crimson ribbon, marigold basket, and rising envelope!
+ * Hand-crafted vintage royal bicycle courier SVG.
+ * Wheels, pedals & ribbon are rotated imperatively via refs -> ZERO React re-renders at 60-120fps!
  */
-function RoyalCycleSvg({ wheelAngle, pedalAngle, ribbonWave, envelopeHidden, bellPulse }) {
-  const spokes = [0, 30, 60, 90, 120, 150];
+const SPOKES = [0, 30, 60, 90, 120, 150];
 
-  const renderWheel = (cx, cy) => (
-    <g transform={`translate(${cx} ${cy})`}>
-      <circle r="34" fill="none" stroke="#3b0711" strokeWidth="4.5" />
-      <circle r="30.5" fill="none" stroke="#d4af37" strokeWidth="1.6" />
-      <g transform={`rotate(${wheelAngle})`}>
-        {spokes.map((deg) => (
-          <line
-            key={deg}
-            x1={-29 * Math.cos((deg * Math.PI) / 180)}
-            y1={-29 * Math.sin((deg * Math.PI) / 180)}
-            x2={29 * Math.cos((deg * Math.PI) / 180)}
-            y2={29 * Math.sin((deg * Math.PI) / 180)}
-            stroke="#c9a55c"
-            strokeWidth="1.2"
-          />
-        ))}
-      </g>
-      <circle r="5" fill="#8b1526" stroke="#f7e2a8" strokeWidth="1.6" />
-    </g>
+function CycleSprite({ refs }) {
+  const wheelLines = (
+    <>
+      {SPOKES.map((deg) => (
+        <line
+          key={deg}
+          x1={-29 * Math.cos((deg * Math.PI) / 180)}
+          y1={-29 * Math.sin((deg * Math.PI) / 180)}
+          x2={29 * Math.cos((deg * Math.PI) / 180)}
+          y2={29 * Math.sin((deg * Math.PI) / 180)}
+          stroke="#c9a55c"
+          strokeWidth="1.2"
+        />
+      ))}
+    </>
   );
-
-  const px = Math.cos((pedalAngle * Math.PI) / 180) * 11;
-  const py = Math.sin((pedalAngle * Math.PI) / 180) * 11;
 
   return (
     <svg viewBox="0 0 280 185" className="w-full h-full overflow-visible" aria-hidden="true">
-      {/* Ground contact shadow */}
-      <ellipse cx="132" cy="171" rx="92" ry="7" fill="rgba(74,7,17,0.2)" />
+      <ellipse cx="132" cy="171" rx="92" ry="7" fill="rgba(74,7,17,0.22)" />
 
-      {/* Billowing royal ribbon tied behind seat */}
-      <path
-        d={`M 98 92 Q ${60 - ribbonWave * 10} ${88 + ribbonWave * 8}, ${24 - ribbonWave * 8} ${102 - ribbonWave * 6}`}
-        fill="none"
-        stroke="#a61c30"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <path
-        d={`M 98 92 Q ${62 - ribbonWave * 12} ${98 - ribbonWave * 6}, ${28 - ribbonWave * 6} ${112 + ribbonWave * 6}`}
-        fill="none"
-        stroke="#d4af37"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
+      {/* Ribbon behind seat */}
+      <g ref={refs.ribbon}>
+        <path
+          d="M 98 92 Q 60 88, 22 102"
+          fill="none"
+          stroke="#a61c30"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 98 92 Q 62 99, 28 113"
+          fill="none"
+          stroke="#d4af37"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </g>
 
-      {/* Wheels */}
-      {renderWheel(70, 134)}
-      {renderWheel(198, 134)}
+      {/* Rear Wheel */}
+      <g transform="translate(70 134)">
+        <circle r="34" fill="none" stroke="#3b0711" strokeWidth="4.5" />
+        <circle r="30.5" fill="none" stroke="#d4af37" strokeWidth="1.6" />
+        <g ref={refs.wheelL}>{wheelLines}</g>
+        <circle r="5" fill="#8b1526" stroke="#f7e2a8" strokeWidth="1.6" />
+      </g>
 
-      {/* Rear luggage rack + gift stack */}
+      {/* Front Wheel */}
+      <g transform="translate(198 134)">
+        <circle r="34" fill="none" stroke="#3b0711" strokeWidth="4.5" />
+        <circle r="30.5" fill="none" stroke="#d4af37" strokeWidth="1.6" />
+        <g ref={refs.wheelR}>{wheelLines}</g>
+        <circle r="5" fill="#8b1526" stroke="#f7e2a8" strokeWidth="1.6" />
+      </g>
+
+      {/* Rear rack & gift box */}
       <path d="M 70 134 L 84 96 L 112 96" fill="none" stroke="#8b1526" strokeWidth="3" strokeLinecap="round" />
       <rect x="48" y="83" width="32" height="14" rx="3" fill="#f7e2a8" stroke="#8b1526" strokeWidth="1.4" />
       <line x1="64" y1="83" x2="64" y2="97" stroke="#a61c30" strokeWidth="2.5" />
@@ -73,7 +78,6 @@ function RoyalCycleSvg({ wheelAngle, pedalAngle, ribbonWave, envelopeHidden, bel
         <line x1="104" y1="88" x2="176" y2="88" />
         <line x1="198" y1="134" x2="176" y2="84" />
       </g>
-      {/* Gold frame pinstripe accent */}
       <line x1="104" y1="88" x2="176" y2="88" stroke="#f7e2a8" strokeWidth="1.4" />
 
       {/* Saddle & Handlebars */}
@@ -81,101 +85,93 @@ function RoyalCycleSvg({ wheelAngle, pedalAngle, ribbonWave, envelopeHidden, bel
       <path d="M 176 84 L 172 68 Q 168 62 182 62 L 194 64" stroke="#d4af37" strokeWidth="4.2" strokeLinecap="round" fill="none" />
       <circle cx="195" cy="64" r="3.5" fill="#4a0711" />
 
-      {/* Brass Bell on Handlebar */}
+      {/* Brass Bell */}
       <g transform="translate(184 56)">
         <circle r="5.5" fill="#f7e2a8" stroke="#8b1526" strokeWidth="1.3" />
-        {bellPulse && (
-          <>
-            <circle r="11" fill="none" stroke="#d4af37" strokeWidth="1.8" opacity="0.85" />
-            <circle r="17" fill="none" stroke="#a61c30" strokeWidth="1.3" opacity="0.6" />
-          </>
-        )}
+        <g ref={refs.bellWaves} style={{ opacity: 0 }}>
+          <circle r="11" fill="none" stroke="#d4af37" strokeWidth="1.8" />
+          <circle r="18" fill="none" stroke="#a61c30" strokeWidth="1.3" />
+        </g>
       </g>
 
-      {/* Crankset & Pedals */}
-      <circle cx="124" cy="134" r="10" fill="none" stroke="#d4af37" strokeWidth="2.5" />
-      <line x1="124" y1="134" x2={124 + px} y2={134 + py} stroke="#4a0711" strokeWidth="3.2" strokeLinecap="round" />
-      <line x1="124" y1="134" x2={124 - px} y2={134 - py} stroke="#4a0711" strokeWidth="3.2" strokeLinecap="round" />
-      <rect x={118 + px} y={132 + py} width="12" height="4" rx="2" fill="#8b1526" />
-      <rect x={118 - px} y={132 - py} width="12" height="4" rx="2" fill="#8b1526" />
+      {/* Crankset spinning */}
+      <g transform="translate(124 134)">
+        <circle r="10" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+        <g ref={refs.crank}>
+          <line x1="-11" y1="0" x2="11" y2="0" stroke="#4a0711" strokeWidth="3.2" strokeLinecap="round" />
+          <rect x="-17" y="-2" width="12" height="4" rx="2" fill="#8b1526" />
+          <rect x="5" y="-2" width="12" height="4" rx="2" fill="#8b1526" />
+        </g>
+      </g>
 
-      {/* Happy Royal Messenger Rider with Festive Safa (Turban) */}
-      <g transform={`translate(0 ${Math.sin((pedalAngle * Math.PI) / 90) * 2.5})`}>
-        {/* Flowing white/gold kurta torso */}
-        <path
-          d="M 106 86 Q 116 54 142 54 L 154 64 L 128 96 Z"
-          fill="#fdfaf6"
-          stroke="#d4af37"
-          strokeWidth="1.5"
-        />
-        {/* Saffron royal stole (khes) */}
+      {/* Festive Messenger with Gujarati Safa */}
+      <g ref={refs.rider}>
+        <path d="M 106 86 Q 116 54 142 54 L 154 64 L 128 96 Z" fill="#fdfaf6" stroke="#d4af37" strokeWidth="1.5" />
         <path d="M 122 60 Q 138 72 132 88" fill="none" stroke="#a61c30" strokeWidth="5" strokeLinecap="round" />
-        {/* Rider arms reaching handlebars */}
         <path d="M 140 60 Q 162 64 178 65" fill="none" stroke="#e9bc92" strokeWidth="6" strokeLinecap="round" />
-        {/* Leg pedaling */}
-        <path
-          d={`M 116 90 L ${126 + px * 0.6} ${112 + py * 0.3} L ${124 + px} ${133 + py}`}
-          fill="none"
-          stroke="#720f1e"
-          strokeWidth="6.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Smiling Head */}
+        <path d="M 116 90 L 128 112 L 126 133" fill="none" stroke="#720f1e" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="144" cy="40" r="13" fill="#e9bc92" stroke="#8b1526" strokeWidth="0.9" />
         <circle cx="149" cy="39" r="1.6" fill="#281416" />
         <path d="M 146 45 Q 150 48 154 44" stroke="#8b1526" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-        {/* Royal Gold & Crimson Gujarati Safa */}
-        <path
-          d="M 128 36 Q 136 16 158 26 Q 163 34 152 36 Q 140 33 128 36 Z"
-          fill="#a61c30"
-          stroke="#f7e2a8"
-          strokeWidth="1.4"
-        />
+        <path d="M 128 36 Q 136 16 158 26 Q 163 34 152 36 Q 140 33 128 36 Z" fill="#a61c30" stroke="#f7e2a8" strokeWidth="1.4" />
         <path d="M 134 30 Q 146 23 156 30" fill="none" stroke="#f7e2a8" strokeWidth="1.6" />
-        {/* Safa kalgi feather */}
         <path d="M 152 24 Q 158 10 164 16 Q 158 22 154 26 Z" fill="#f7e2a8" />
       </g>
 
-      {/* Front Woven Basket filled with Marigolds */}
+      {/* Marigold Front Basket + Envelope */}
       <g transform="translate(184 72)">
         <path d="M 2 6 L 44 6 L 38 30 L 8 30 Z" fill="#c79557" stroke="#6d4720" strokeWidth="1.8" />
         <line x1="12" y1="6" x2="14" y2="30" stroke="#8b5e2e" strokeWidth="1" />
         <line x1="23" y1="6" x2="23" y2="30" stroke="#8b5e2e" strokeWidth="1" />
         <line x1="34" y1="6" x2="32" y2="30" stroke="#8b5e2e" strokeWidth="1" />
-        {/* Marigolds peeking out */}
         <circle cx="10" cy="6" r="6" fill="#f59e0b" />
         <circle cx="22" cy="4" r="6.5" fill="#ea580c" />
         <circle cx="35" cy="6" r="6" fill="#fbbf24" />
-        {/* Wax-sealed Kankotri envelope resting inside basket until launched! */}
-        {!envelopeHidden && (
-          <g transform="translate(12 -14) rotate(-8)">
-            <rect width="30" height="21" rx="2.5" fill="#fffaf0" stroke="#d4af37" strokeWidth="1.6" />
-            <path d="M 0 0 L 15 12 L 30 0" fill="none" stroke="#d4af37" strokeWidth="1.3" />
-            <circle cx="15" cy="11" r="4" fill="#a61c30" stroke="#f7e2a8" strokeWidth="0.9" />
-          </g>
-        )}
+        <g ref={refs.basketEnv} transform="translate(12 -14) rotate(-8)">
+          <rect width="30" height="21" rx="2.5" fill="#fffaf0" stroke="#d4af37" strokeWidth="1.6" />
+          <path d="M 0 0 L 15 12 L 30 0" fill="none" stroke="#d4af37" strokeWidth="1.3" />
+          <circle cx="15" cy="11" r="4" fill="#a61c30" stroke="#f7e2a8" strokeWidth="0.9" />
+        </g>
       </g>
     </svg>
   );
 }
 
 /**
- * Scroll OR tap/auto-play opening delivery scene inspired by leinvite.com's
- * storybook arrival: Vadodara pol street -> Royal bicycle courier ->
- * Brass bell chime -> Wax-sealed envelope flies toward you -> Seamless handoff!
+ * Pure GPU-accelerated cycle delivery opening (ZERO React re-renders per frame!).
+ * Supports smooth wheel + touch momentum flick + one-tap auto-play + Skip!
  */
 export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }) {
-  const [progress, setProgress] = useState(0); // 0 -> 1
+  const [phaseLabel, setPhaseLabel] = useState(0); // 0, 1, 2 (only updates 2 times total!)
   const [autoPlaying, setAutoPlaying] = useState(false);
+
+  const rootRef = useRef(null);
+  const bikeWrapRef = useRef(null);
+  const skylineRef = useRef(null);
+  const garlandRef = useRef(null);
+  const roadRef = useRef(null);
+  const sunRef = useRef(null);
+  const bellBubbleRef = useRef(null);
+  const flyEnvRef = useRef(null);
+  const barRef = useRef(null);
+
+  const wheelLRef = useRef(null);
+  const wheelRRef = useRef(null);
+  const crankRef = useRef(null);
+  const ribbonRef = useRef(null);
+  const riderRef = useRef(null);
+  const bellWavesRef = useRef(null);
+  const basketEnvRef = useRef(null);
 
   const targetRef = useRef(0);
   const currentRef = useRef(0);
+  const velRef = useRef(0);
   const autoRef = useRef(false);
+  const phaseRef = useRef(0);
   const bellPlayedRef = useRef(false);
   const whooshPlayedRef = useRef(false);
   const completedRef = useRef(false);
-  const touchStartYRef = useRef(null);
+  const lastTouchYRef = useRef(null);
 
   const finishIntro = useCallback(() => {
     if (completedRef.current) return;
@@ -185,7 +181,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
 
   const startAutoSend = useCallback(() => {
     sfx.init();
-    if (targetRef.current < 0.08) {
+    if (currentRef.current < 0.1) {
       sfx.playCycleBell();
       bellPlayedRef.current = true;
     }
@@ -193,11 +189,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
     setAutoPlaying(true);
   }, []);
 
-  // Continuous RAF lerp + wheel/touch input driving the single timeline `p` (0 -> 1)
   useEffect(() => {
-    let rafId = 0;
-    let last = performance.now();
-
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
@@ -205,24 +197,111 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       return undefined;
     }
 
+    let rafId = 0;
+    let last = performance.now();
+
+    const applyScene = (p) => {
+      const vw = window.innerWidth || 390;
+      const rideP = easeInOutCubic(seg(p, 0, 0.56));
+      const launchP = easeOutCubic(seg(p, 0.58, 0.96));
+      const bellOn = p >= 0.42 && p <= 0.64;
+      const fadeOut = seg(p, 0.9, 1.0);
+
+      // Compute pixel positions using GPU translate3d ONLY (zero layout thrash!)
+      const startX = -Math.min(280, vw * 0.72);
+      const centerX = vw * 0.5 - (vw < 640 ? 112 : 144);
+      const bikePx = startX + (centerX - startX) * rideP;
+
+      if (bikeWrapRef.current) {
+        bikeWrapRef.current.style.transform = `translate3d(${bikePx.toFixed(1)}px, ${bellOn ? -4 : 0}px, 0)`;
+        bikeWrapRef.current.style.opacity = `${(1 - seg(p, 0.65, 0.95) * 0.4).toFixed(3)}`;
+      }
+      if (wheelLRef.current) wheelLRef.current.setAttribute('transform', `rotate(${(rideP * 1020).toFixed(1)})`);
+      if (wheelRRef.current) wheelRRef.current.setAttribute('transform', `rotate(${(rideP * 1020).toFixed(1)})`);
+      if (crankRef.current) crankRef.current.setAttribute('transform', `rotate(${(rideP * 780).toFixed(1)})`);
+      if (riderRef.current) {
+        const bob = Math.sin(rideP * Math.PI * 12) * 2.5;
+        riderRef.current.setAttribute('transform', `translate(0 ${bob.toFixed(2)})`);
+      }
+      if (ribbonRef.current) {
+        const wave = Math.sin(rideP * Math.PI * 14) * 3.2;
+        ribbonRef.current.setAttribute('transform', `rotate(${wave.toFixed(2)} 98 92)`);
+      }
+      if (bellWavesRef.current) {
+        bellWavesRef.current.style.opacity = bellOn ? '1' : '0';
+      }
+      if (basketEnvRef.current) {
+        basketEnvRef.current.style.opacity = launchP > 0.02 ? '0' : '1';
+      }
+
+      // Parallax street layers (GPU translate3d only)
+      if (sunRef.current) sunRef.current.style.transform = `translate3d(${(-rideP * 32).toFixed(1)}px, 0, 0)`;
+      if (skylineRef.current) skylineRef.current.style.transform = `translate3d(${(-rideP * 18).toFixed(2)}%, 0, 0)`;
+      if (garlandRef.current) garlandRef.current.style.transform = `translate3d(${(-rideP * 26).toFixed(2)}%, 0, 0)`;
+      if (roadRef.current) roadRef.current.style.transform = `translate3d(${(-rideP * 44).toFixed(2)}%, 0, 0)`;
+      if (bellBubbleRef.current) {
+        bellBubbleRef.current.style.opacity = bellOn ? '1' : '0';
+        bellBubbleRef.current.style.transform = `translate3d(-50%, ${bellOn ? 0 : 12}px, 0) scale(${bellOn ? 1 : 0.8})`;
+      }
+
+      // Flying Envelope arc launching from basket right into viewer!
+      if (flyEnvRef.current) {
+        if (launchP > 0.01) {
+          const arcX = (1 - launchP) * 76;
+          const arcY = (1 - launchP) * 140 - Math.sin(launchP * Math.PI) * 80;
+          const rot = (1 - launchP) * -16;
+          const sc = 0.25 + launchP * 0.88;
+          flyEnvRef.current.style.opacity = '1';
+          flyEnvRef.current.style.transform = `translate3d(calc(-50% + ${arcX.toFixed(1)}px), calc(-50% + ${arcY.toFixed(1)}px), 0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+        } else {
+          flyEnvRef.current.style.opacity = '0';
+        }
+      }
+
+      if (barRef.current) barRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (rootRef.current) rootRef.current.style.opacity = `${(1 - fadeOut).toFixed(3)}`;
+
+      // Update caption state only on phase crossings
+      const nextPhase = p < 0.42 ? 0 : p < 0.62 ? 1 : 2;
+      if (nextPhase !== phaseRef.current) {
+        phaseRef.current = nextPhase;
+        setPhaseLabel(nextPhase);
+      }
+
+      if (p >= 0.44 && !bellPlayedRef.current) {
+        bellPlayedRef.current = true;
+        sfx.playCycleBell();
+      }
+      if (p >= 0.6 && !whooshPlayedRef.current) {
+        whooshPlayedRef.current = true;
+        sfx.playEnvelopeWhoosh();
+      }
+    };
+
     const onWheel = (e) => {
-      if (e.deltaY <= 0 && targetRef.current <= 0) return;
       autoRef.current = false;
       setAutoPlaying(false);
-      targetRef.current = clamp(targetRef.current + e.deltaY * 0.00075, 0, 1);
+      velRef.current = clamp(velRef.current + e.deltaY * 0.00045, -0.04, 0.06);
+      targetRef.current = clamp(targetRef.current + e.deltaY * 0.0009, 0, 1);
     };
 
     const onTouchStart = (e) => {
-      touchStartYRef.current = e.touches[0].clientY;
+      lastTouchYRef.current = e.touches[0].clientY;
     };
 
     const onTouchMove = (e) => {
-      if (touchStartYRef.current === null) return;
-      const dy = touchStartYRef.current - e.touches[0].clientY;
-      touchStartYRef.current = e.touches[0].clientY;
+      if (lastTouchYRef.current === null) return;
+      const dy = lastTouchYRef.current - e.touches[0].clientY;
+      lastTouchYRef.current = e.touches[0].clientY;
       autoRef.current = false;
       setAutoPlaying(false);
-      targetRef.current = clamp(targetRef.current + dy * 0.0022, 0, 1);
+      const delta = dy * 0.0028;
+      velRef.current = clamp(delta * 0.45, -0.04, 0.06);
+      targetRef.current = clamp(targetRef.current + delta, 0, 1);
+    };
+
+    const onTouchEnd = () => {
+      lastTouchYRef.current = null;
     };
 
     const tick = (now) => {
@@ -230,34 +309,29 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       last = now;
 
       if (autoRef.current) {
-        targetRef.current = clamp(targetRef.current + dt * 0.24, 0, 1);
+        targetRef.current = clamp(targetRef.current + dt * 0.28, 0, 1);
+      } else if (Math.abs(velRef.current) > 0.0004) {
+        targetRef.current = clamp(targetRef.current + velRef.current, 0, 1);
+        velRef.current *= 0.88;
       }
 
-      currentRef.current += (targetRef.current - currentRef.current) * 0.14;
+      currentRef.current += (targetRef.current - currentRef.current) * 0.16;
       const p = clamp(currentRef.current);
-      setProgress(p);
-
-      // Sound cues synchronized to timeline beats
-      if (p >= 0.44 && !bellPlayedRef.current) {
-        bellPlayedRef.current = true;
-        sfx.playCycleBell();
-      }
-      if (p >= 0.62 && !whooshPlayedRef.current) {
-        whooshPlayedRef.current = true;
-        sfx.playEnvelopeWhoosh();
-      }
+      applyScene(p);
 
       if (p >= 0.985 && !completedRef.current) {
         finishIntro();
         return;
       }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
+    // Paint initial frame so bike sits crisply at starting edge
+    applyScene(0);
     window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
@@ -265,47 +339,31 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
     };
   }, [finishIntro]);
 
-  // Derived choreography from ONE single progress parameter (0 -> 1)
-  const rideP = easeInOutCubic(seg(progress, 0, 0.56)); // cycle pedals across street -> halts
-  const bellPulse = progress >= 0.42 && progress <= 0.62;
-  const launchP = easeOutCubic(seg(progress, 0.60, 0.96)); // envelope arcs out to viewer!
-  const sceneBlur = seg(progress, 0.62, 0.96) * 8;
-  const fadeOut = seg(progress, 0.90, 1.0);
-
-  const bikeX = -38 + rideP * 54; // vw-like % across stage
-  const wheelAngle = rideP * 980;
-  const pedalAngle = rideP * 760;
-  const ribbonWave = Math.sin(rideP * Math.PI * 10);
-
-  // Caption updates along the journey
-  const caption =
-    progress < 0.42
-      ? t.cycleCaption1
-      : progress < 0.64
-      ? t.cycleCaption2
-      : t.cycleCaption3;
+  const captions = [t.cycleCaption1, t.cycleCaption2, t.cycleCaption3];
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[75] overflow-hidden flex flex-col justify-between select-none touch-none"
       style={{
         background:
           'linear-gradient(180deg, #fce8cb 0%, #f9d6b3 42%, #f4e6d2 74%, #e2cbb0 100%)',
-        opacity: 1 - fadeOut,
+        willChange: 'opacity',
       }}
       role="dialog"
       aria-modal="true"
       aria-label={t.couple}
     >
-      {/* Top Controls: Skip + Language */}
+      {/* Top Bar */}
       <div className="relative z-30 flex items-center justify-between p-4">
         <button
           type="button"
           onClick={finishIntro}
-          className="px-3.5 py-1.5 rounded-full bg-[#fdfaf6]/85 border border-[#d4af37]/60 text-[#8b1526] text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-white transition"
+          className="px-3.5 py-1.5 rounded-full bg-[#fdfaf6]/90 border border-[#d4af37]/60 text-[#8b1526] text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-white transition"
         >
           <FastForward className="w-3.5 h-3.5" />
           {t.cycleSkip}
@@ -314,15 +372,15 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
         <button
           type="button"
           onClick={onToggleLang}
-          className="px-3.5 py-1.5 rounded-full bg-[#fdfaf6]/85 border border-[#d4af37]/60 text-[#8b1526] text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-white transition"
+          className="px-3.5 py-1.5 rounded-full bg-[#fdfaf6]/90 border border-[#d4af37]/60 text-[#8b1526] text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-white transition"
         >
           <Languages className="w-3.5 h-3.5" />
           {lang === 'gu' ? 'English' : 'ગુજરાતી'}
         </button>
       </div>
 
-      {/* Header Greeting */}
-      <div className="relative z-20 text-center px-5 pt-2">
+      {/* Header */}
+      <div className="relative z-20 text-center px-5 pt-1">
         <p className={`text-xs sm:text-sm font-bold tracking-[0.22em] text-[#a61c30] ${lang === 'gu' ? 'gu' : 'uppercase'}`}>
           {t.ganesh}
         </p>
@@ -331,32 +389,29 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
           <span className="font-serif italic text-[#a61c30] mx-2">&amp;</span>
           {t.groomName}
         </h1>
-        <p className="mt-2 min-h-[1.6rem] text-xs sm:text-sm font-semibold text-[#6e5255] transition-all">
-          {caption}
+        <p className="mt-2 min-h-[1.6rem] text-xs sm:text-sm font-semibold text-[#6e5255]">
+          {captions[phaseLabel]}
         </p>
       </div>
 
-      {/* MAIN PARALLAX VADODARA STREET SCENE */}
-      <div
-        className="relative flex-1 overflow-hidden flex items-end"
-        style={{ filter: sceneBlur > 0.2 ? `blur(${sceneBlur}px)` : 'none' }}
-      >
-        {/* Warm golden sun */}
+      {/* Parallax Street Scene */}
+      <div className="relative flex-1 overflow-hidden flex items-end">
         <div
+          ref={sunRef}
           className="absolute right-[16%] top-[12%] w-24 h-24 sm:w-32 sm:h-32 rounded-full pointer-events-none"
           style={{
             background:
               'radial-gradient(circle, rgba(255,250,224,0.95) 0%, rgba(247,210,120,0.45) 55%, rgba(247,210,120,0) 78%)',
-            transform: `translate3d(${-rideP * 28}px, 0, 0)`,
+            willChange: 'transform',
           }}
         />
 
-        {/* Far Haveli Skyline (moves slowly at 0.2x) */}
         <svg
+          ref={skylineRef}
           viewBox="0 0 1440 240"
           preserveAspectRatio="xMidYMax slice"
-          className="absolute bottom-[18%] left-0 w-[140%] h-40 sm:h-52 opacity-40 pointer-events-none"
-          style={{ transform: `translate3d(${-rideP * 12}%, 0, 0)` }}
+          className="absolute bottom-[18%] left-0 w-[145%] h-40 sm:h-52 opacity-40 pointer-events-none"
+          style={{ willChange: 'transform' }}
           aria-hidden="true"
         >
           {[0, 260, 520, 780, 1040, 1300].map((x) => (
@@ -371,36 +426,26 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
           ))}
         </svg>
 
-        {/* Overhead Festive Marigold Garland */}
         <div
-          className="absolute top-[10%] left-0 w-[150%] h-12 pointer-events-none opacity-80"
-          style={{ transform: `translate3d(${-rideP * 22}%, 0, 0)` }}
+          ref={garlandRef}
+          className="absolute top-[10%] left-0 w-[155%] h-12 pointer-events-none opacity-80"
+          style={{ willChange: 'transform' }}
           aria-hidden="true"
         >
           <svg viewBox="0 0 1200 60" preserveAspectRatio="none" className="w-full h-full">
-            <path
-              d="M0 10 Q100 44 200 12 T400 12 T600 12 T800 12 T1000 12 T1200 12"
-              fill="none"
-              stroke="#d4af37"
-              strokeWidth="2"
-            />
+            <path d="M0 10 Q100 44 200 12 T400 12 T600 12 T800 12 T1000 12 T1200 12" fill="none" stroke="#d4af37" strokeWidth="2" />
             {Array.from({ length: 24 }).map((_, i) => (
-              <circle
-                key={i}
-                cx={i * 50 + 25}
-                cy={i % 2 === 0 ? 22 : 16}
-                r="7"
-                fill={i % 2 === 0 ? '#ea580c' : '#fbbf24'}
-              />
+              <circle key={i} cx={i * 50 + 25} cy={i % 2 === 0 ? 22 : 16} r="7" fill={i % 2 === 0 ? '#ea580c' : '#fbbf24'} />
             ))}
           </svg>
         </div>
 
-        {/* Cobblestone Road */}
+        {/* Road */}
         <div className="absolute bottom-0 inset-x-0 h-[22%] bg-gradient-to-b from-[#d8b895] to-[#b8926d] border-t-4 border-[#8b1526]/30 overflow-hidden">
           <div
-            className="flex gap-14 pt-6 w-[200%]"
-            style={{ transform: `translate3d(${-rideP * 38}%, 0, 0)` }}
+            ref={roadRef}
+            className="flex gap-14 pt-6 w-[210%]"
+            style={{ willChange: 'transform' }}
             aria-hidden="true"
           >
             {Array.from({ length: 24 }).map((_, i) => (
@@ -409,75 +454,60 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
           </div>
         </div>
 
-        {/* Marigold Petal Trail puffing behind the rear wheel */}
-        {rideP > 0.05 && rideP < 0.72 && (
-          <div
-            className="absolute bottom-[20%] pointer-events-none flex gap-3 opacity-80"
-            style={{ left: `calc(${bikeX}% - 22px)` }}
-            aria-hidden="true"
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" />
-            <span className="w-2 h-2 rounded-full bg-orange-500" />
-            <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-          </div>
-        )}
-
-        {/* Bell Ring Speech Bubble */}
-        {bellPulse && (
-          <div
-            className="absolute bottom-[50%] left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#8b1526] text-[#f7e2a8] border border-[#f7e2a8] shadow-xl text-xs font-black animate-bounce z-20"
-          >
-            🔔 TRING! TRING!
-          </div>
-        )}
-
-        {/* ROYAL BICYCLE COURIER */}
+        {/* Bell Speech Bubble */}
         <div
-          className="absolute bottom-[13%] w-56 h-40 sm:w-72 sm:h-48 z-10 pointer-events-none"
-          style={{
-            left: `${bikeX}%`,
-            transform: `translate3d(0, ${bellPulse ? -3 : 0}px, 0)`,
-            transition: 'transform 0.2s ease',
-          }}
+          ref={bellBubbleRef}
+          className="absolute bottom-[50%] left-1/2 px-3.5 py-1.5 rounded-full bg-[#8b1526] text-[#f7e2a8] border border-[#f7e2a8] shadow-xl text-xs font-black z-20 pointer-events-none"
+          style={{ opacity: 0, transition: 'opacity 0.2s ease' }}
         >
-          <RoyalCycleSvg
-            wheelAngle={wheelAngle}
-            pedalAngle={pedalAngle}
-            ribbonWave={ribbonWave}
-            envelopeHidden={launchP > 0.02}
-            bellPulse={bellPulse}
+          🔔 TRING! TRING!
+        </div>
+
+        {/* Royal Cycle Sprite (pure GPU translate3d) */}
+        <div
+          ref={bikeWrapRef}
+          className="absolute bottom-[13%] left-0 w-56 h-40 sm:w-72 sm:h-48 z-10 pointer-events-none"
+          style={{ willChange: 'transform' }}
+        >
+          <CycleSprite
+            refs={{
+              wheelL: wheelLRef,
+              wheelR: wheelRRef,
+              crank: crankRef,
+              ribbon: ribbonRef,
+              rider: riderRef,
+              bellWaves: bellWavesRef,
+              basketEnv: basketEnvRef,
+            }}
           />
         </div>
       </div>
 
-      {/* FLYING WAX-SEALED ENVELOPE LAUNCHING OUT OF BASKET -> CENTER! */}
-      {launchP > 0.01 && (
-        <div
-          className="fixed left-1/2 top-1/2 z-40 pointer-events-none"
-          style={{
-            transform: `translate3d(calc(-50% + ${(1 - launchP) * 90}px), calc(-50% + ${(1 - launchP) * 140 - Math.sin(launchP * Math.PI) * 75}px), 0) rotate(${(1 - launchP) * -18}deg) scale(${0.28 + launchP * 0.92})`,
-          }}
-          aria-hidden="true"
-        >
-          <div className="relative w-64 sm:w-80 aspect-[1.44/1] rounded-xl bg-gradient-to-br from-[#fffdf9] to-[#efe0cc] border-2 border-[#d4af37] shadow-[0_30px_65px_rgba(74,7,17,0.35)] overflow-hidden">
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, #fcf6ed 0%, #eedbc3 100%)',
-                clipPath: 'polygon(0 0, 100% 0, 50% 60%)',
-              }}
-            />
-            <div className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-gradient-to-br from-[#d4af37] to-[#8b1526] border-2 border-[#fff4cc] flex items-center justify-center text-[#fff8e6] font-serif font-bold text-sm shadow-lg">
-              J&amp;M
-            </div>
-            <div className="absolute bottom-2 inset-x-0 text-center text-[10px] font-bold text-[#8b1526] tracking-wider flex items-center justify-center gap-1">
-              <Mail className="w-3 h-3" /> {t.couple}
-            </div>
+      {/* Flying Wax-Sealed Envelope */}
+      <div
+        ref={flyEnvRef}
+        className="fixed left-1/2 top-1/2 z-40 pointer-events-none"
+        style={{ opacity: 0, willChange: 'transform, opacity' }}
+        aria-hidden="true"
+      >
+        <div className="relative w-64 sm:w-80 aspect-[1.44/1] rounded-xl bg-gradient-to-br from-[#fffdf9] to-[#efe0cc] border-2 border-[#d4af37] shadow-[0_30px_65px_rgba(74,7,17,0.35)] overflow-hidden">
+          <div
+            className="absolute inset-0"
+            style={{
+              background: 'linear-gradient(180deg, #fcf6ed 0%, #eedbc3 100%)',
+              clipPath: 'polygon(0 0, 100% 0, 50% 60%)',
+            }}
+          />
+          <div className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-gradient-to-br from-[#d4af37] to-[#8b1526] border-2 border-[#fff4cc] flex items-center justify-center text-[#fff8e6] font-serif font-bold text-sm shadow-lg">
+            J&amp;M
+          </div>
+          <div className="absolute bottom-2 inset-x-0 text-center text-[10px] font-bold text-[#8b1526] tracking-wider flex items-center justify-center gap-1">
+            <Mail className="w-3 h-3" /> {t.couple}
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Bottom Interactive CTA & Progress Bar */}
+      {/* Bottom Interactive CTA */}
       <div className="relative z-30 pb-7 pt-3 px-4 flex flex-col items-center gap-2.5 bg-gradient-to-t from-[#d6bda0]/75 to-transparent">
         <button
           type="button"
@@ -490,8 +520,9 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
 
         <div className="w-44 h-1.5 rounded-full bg-[#8b1526]/15 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#d4af37] to-[#8b1526] transition-all duration-100"
-            style={{ width: `${Math.round(progress * 100)}%` }}
+            ref={barRef}
+            className="h-full w-full bg-gradient-to-r from-[#d4af37] to-[#8b1526] origin-left"
+            style={{ transform: 'scaleX(0)', willChange: 'transform' }}
           />
         </div>
 

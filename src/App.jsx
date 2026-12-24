@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Calendar, Gamepad2, Sparkles } from 'lucide-react';
 import { ASSETS, TEXT } from './data/weddingData';
 import { music, sfx } from './utils/audio';
@@ -168,6 +168,10 @@ export default function App() {
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
+  const handleMoodChange = useCallback((mood) => {
+    music.setMood(mood);
+  }, []);
+
   const switchTab = (tab) => {
     setActiveGame(null);
     setActiveTab(tab);
@@ -298,7 +302,7 @@ export default function App() {
             onOpenSchedule={() => switchTab('schedule')}
             onShareWhatsApp={handleShareWhatsApp}
             onReplayEnvelope={handleReplayEnvelope}
-            onMoodChange={(mood) => music.setMood(mood)}
+            onMoodChange={handleMoodChange}
           />
         )}
         {activeTab === 'schedule' && (

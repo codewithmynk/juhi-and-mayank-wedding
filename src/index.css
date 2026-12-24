@@ -20,7 +20,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -603,4 +602,87 @@ body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ===================================================================== */
+/* GPU-ACCELERATED SCROLL CHOREOGRAPHY (ZERO REACT RE-RENDERS!)          */
+/* Driven by `--sp` (0 -> 1) and `--hp` (0 -> 1) written via RAF         */
+/* ===================================================================== */
+[data-scroll-item] {
+  --sp: 1;
+  --sp-inv: 0;
+  will-change: transform, opacity;
+}
+
+.thread-rise {
+  opacity: calc(0.18 + var(--sp) * 0.82);
+  transform: translate3d(0, calc(var(--sp-inv) * 44px), 0) scale(calc(0.94 + var(--sp) * 0.06));
+}
+
+.thread-tilt-card {
+  opacity: calc(0.2 + var(--sp) * 0.8);
+  transform: perspective(1100px)
+    rotateX(calc(var(--sp-inv) * 14deg))
+    translate3d(0, calc(var(--sp-inv) * 38px), 0)
+    scale(calc(0.93 + var(--sp) * 0.07));
+}
+
+.thread-from-left {
+  opacity: calc(0.18 + var(--sp) * 0.82);
+  transform: translate3d(calc(var(--sp-inv) * -52px), calc(var(--sp-inv) * 16px), 0)
+    rotate(calc(var(--sp-inv) * -4deg))
+    scale(calc(0.94 + var(--sp) * 0.06));
+}
+
+.thread-from-right {
+  opacity: calc(0.18 + var(--sp) * 0.82);
+  transform: translate3d(calc(var(--sp-inv) * 52px), calc(var(--sp-inv) * 16px), 0)
+    rotate(calc(var(--sp-inv) * 4deg))
+    scale(calc(0.94 + var(--sp) * 0.06));
+}
+
+.thread-unroll {
+  opacity: calc(0.22 + var(--sp) * 0.78);
+  transform: translate3d(0, calc(var(--sp-inv) * 34px), 0) scale(calc(0.95 + var(--sp) * 0.05));
+  clip-path: inset(0 0 calc(var(--sp-inv) * 18%) 0 round 2rem);
+}
+
+/* Sticky Hero Curtain driven by `--hp` (0 -> 1) */
+[data-scroll-sticky] {
+  --hp: 0;
+}
+
+.hero-halo {
+  transform: scale(calc(0.85 + var(--hp) * 0.55));
+  opacity: calc(0.9 - var(--hp) * 0.45);
+}
+
+.hero-content {
+  transform: translate3d(0, calc(var(--hp) * -36px), 0) scale(calc(1 - var(--hp) * 0.05));
+  opacity: calc(1 - var(--hp) * 0.35);
+}
+
+.hero-portrait {
+  transform: scale(calc(1 + var(--hp) * 0.08)) rotate(calc(var(--hp) * 2deg));
+}
+
+.hero-ring {
+  transform: rotate(calc(var(--hp) * 180deg));
+}
+
+.hero-name-l {
+  transform: translate3d(calc(var(--hp) * -14px), 0, 0);
+}
+
+.hero-name-r {
+  transform: translate3d(calc(var(--hp) * 14px), 0, 0);
+}
+
+.hero-scroll-cue {
+  opacity: max(0, calc(1 - var(--hp) * 4));
+}
+
+.thread-progress-bar {
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
 }

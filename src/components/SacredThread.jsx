@@ -1,47 +1,123 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 
-// Continuous winding Nadachadi (sacred red-and-gold Gujarati thread) path in normalized 0..1000 x 0..1000 space
-const THREAD_D = [
-  'M 500 0',
-  'C 500 55, 220 85, 220 145',
-  'C 220 205, 790 225, 790 285',
-  'C 790 345, 500 365, 500 420',
-  'C 500 475, 190 500, 190 560',
-  'C 190 620, 810 645, 810 705',
-  'C 810 765, 250 795, 250 855',
-  'C 250 915, 500 930, 500 970',
-  'L 500 1000',
-].join(' ');
+const KNOT_FRACTIONS = [0.06, 0.19, 0.34, 0.49, 0.64, 0.79, 0.94];
 
-const KNOT_STOPS = [0.0, 0.14, 0.28, 0.42, 0.56, 0.70, 0.85, 0.97];
+/**
+ * Generates a graceful, true-pixel-scale SVG ribbon path weaving through the container.
+ * 1 SVG unit === 1 CSS pixel -> ZERO circle stretching, ZERO dashoffset mismatch!
+ */
+function buildThreadPath(w, h) {
+  const cx = w * 0.5;
+  const amp = Math.min(w * 0.36, 260);
+  const segs = 7;
+  const stepY = h / segs;
 
-export default function SacredThread({ progress }) {
-  const pathRef = useRef(null);
-  const [totalLen, setTotalLen] = useState(3200);
-  const [tip, setTip] = useState({ x: 500, y: 0 });
+  let d = `M ${cx.toFixed(1)} 0`;
+  for (let i = 0; i < segs; i++) {
+    const y0 = i * stepY;
+    const y1 = (i + 1) * stepY;
+    const dir = i % 2 === 0 ? -1 : 1;
+    const xTarget = i === segs - 1 ? cx : cx + dir * amp;
+    const cp1x = i === 0 ? cx : cx - dir * amp * 0.85;
+    const cp2x = i === segs - 1 ? cx : xTarget;
+    d += ` C ${cp1x.toFixed(1)} ${(y0 + stepY * 0.36).toFixed(1)}, ${cp2x.toFixed(1)} ${(y1 - stepY * 0.36).toFixed(1)}, ${xTarget.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  return d;
+}
+
+/**
+ * Pixel-exact, zero-React-render sacred Nadachadi silk thread.
+ * Parent calls `threadRef.current.setProgress(p)` directly from the RAF loop!
+ */
+const SacredThread = React.forwardRef(function SacredThread({ hostRef }, ref) {
+  const [size, setSize] = useState({ w: 400, h: 3200 });
   const [knots, setKnots] = useState([]);
 
+  const mainPathRef = useRef(null);
+  const auraPathRef = useRef(null);
+  const goldPathRef = useRef(null);
+  const tipRef = useRef(null);
+  const knotRefs = useRef([]);
+  const lenRef = useRef(3200);
+  const lastPRef = useRef(0);
+
+  // Measure real pixel dimensions with ResizeObserver
   useEffect(() => {
-    const p = pathRef.current;
-    if (!p) return;
-    const len = p.getTotalLength();
-    setTotalLen(len);
-    const pts = KNOT_STOPS.map((stop) => {
-      const pt = p.getPointAtLength(len * stop);
-      return { stop, x: pt.x, y: pt.y };
+    const host = hostRef?.current;
+    if (!host) return undefined;
+
+    const measure = () => {
+      const w = Math.max(280, Math.round(host.clientWidth));
+      const h = Math.max(1200, Math.round(host.scrollHeight));
+      setSize((prev) => (prev.w === w && Math.abs(prev.h - h) < 8 ? prev : { w, h }));
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [hostRef]);
+
+  const d = buildThreadPath(size.w, size.h);
+
+  // Compute exact path length & knot positions once path updates
+  useEffect(() => {
+    const path = mainPathRef.current;
+    if (!path) return;
+    const len = path.getTotalLength();
+    lenRef.current = len;
+
+    [mainPathRef.current, auraPathRef.current, goldPathRef.current].forEach((el) => {
+      if (!el) return;
+      el.style.strokeDasharray = `${len}`;
     });
-    setKnots(pts);
-  }, []);
 
-  useEffect(() => {
-    const p = pathRef.current;
-    if (!p || !totalLen) return;
-    const clamped = Math.max(0.002, Math.min(1, progress));
-    const pt = p.getPointAtLength(totalLen * clamped);
-    setTip({ x: pt.x, y: pt.y });
-  }, [progress, totalLen]);
+    setKnots(
+      KNOT_FRACTIONS.map((f) => {
+        const pt = path.getPointAtLength(len * f);
+        return { f, x: pt.x, y: pt.y };
+      })
+    );
 
-  const dashOffset = totalLen * (1 - Math.max(0.02, Math.min(1, progress)));
+    // Re-apply last progress cleanly
+    const p = Math.max(0.015, Math.min(1, lastPRef.current));
+    const offset = len * (1 - p);
+    [mainPathRef.current, auraPathRef.current, goldPathRef.current].forEach((el) => {
+      if (el) el.style.strokeDashoffset = `${offset}`;
+    });
+    if (tipRef.current) {
+      const pt = path.getPointAtLength(len * p);
+      tipRef.current.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+    }
+  }, [d]);
+
+  // Direct DOM imperative update -> LOCKED 60-120fps, ZERO React re-renders!
+  useImperativeHandle(ref, () => ({
+    setProgress(rawP) {
+      const p = Math.max(0.015, Math.min(1, rawP));
+      lastPRef.current = p;
+      const len = lenRef.current;
+      const offset = len * (1 - p);
+
+      if (mainPathRef.current) mainPathRef.current.style.strokeDashoffset = `${offset}`;
+      if (auraPathRef.current) auraPathRef.current.style.strokeDashoffset = `${offset}`;
+      if (goldPathRef.current) goldPathRef.current.style.strokeDashoffset = `${offset}`;
+
+      const path = mainPathRef.current;
+      if (path && tipRef.current) {
+        const pt = path.getPointAtLength(len * p);
+        tipRef.current.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+      }
+
+      knotRefs.current.forEach((node, idx) => {
+        if (!node) return;
+        const lit = p >= KNOT_FRACTIONS[idx] - 0.015;
+        node.style.opacity = lit ? '1' : '0.22';
+        node.style.transform = lit ? 'scale(1)' : 'scale(0.65)';
+      });
+    },
+  }));
 
   return (
     <div
@@ -49,109 +125,94 @@ export default function SacredThread({ progress }) {
       aria-hidden="true"
     >
       <svg
-        viewBox="0 0 1000 1000"
-        preserveAspectRatio="none"
+        width={size.w}
+        height={size.h}
+        viewBox={`0 0 ${size.w} ${size.h}`}
         className="w-full h-full block"
       >
         <defs>
-          <linearGradient id="nadachadiRed" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="nadachadiSilk" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#d4af37" />
-            <stop offset="18%" stopColor="#c41e3a" />
-            <stop offset="50%" stopColor="#9e1427" />
-            <stop offset="82%" stopColor="#c41e3a" />
-            <stop offset="100%" stopColor="#f7e2a8" />
+            <stop offset="16%" stopColor="#b91c34" />
+            <stop offset="50%" stopColor="#8b1526" />
+            <stop offset="84%" stopColor="#b91c34" />
+            <stop offset="100%" stopColor="#d4af37" />
           </linearGradient>
-          <filter id="threadGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
-        {/* Faint ghost guide path so users sense the continuous journey */}
+        {/* Faint stitched guide line */}
         <path
-          d={THREAD_D}
+          d={d}
           fill="none"
           stroke="#d4af37"
-          strokeWidth="2.5"
-          strokeOpacity="0.2"
-          strokeDasharray="6 10"
-          vectorEffect="non-scaling-stroke"
-        />
-
-        {/* Soft glowing aura trail */}
-        <path
-          ref={pathRef}
-          d={THREAD_D}
-          fill="none"
-          stroke="#f7e2a8"
-          strokeWidth="8"
-          strokeOpacity="0.28"
-          strokeLinecap="round"
-          strokeDasharray={totalLen}
-          strokeDashoffset={dashOffset}
-          vectorEffect="non-scaling-stroke"
-        />
-
-        {/* Primary crimson sacred Nadachadi strand */}
-        <path
-          d={THREAD_D}
-          fill="none"
-          stroke="url(#nadachadiRed)"
-          strokeWidth="4.2"
-          strokeLinecap="round"
-          strokeDasharray={totalLen}
-          strokeDashoffset={dashOffset}
-          vectorEffect="non-scaling-stroke"
-        />
-
-        {/* Braided gold silk thread intertwined over the crimson strand */}
-        <path
-          d={THREAD_D}
-          fill="none"
-          stroke="#f7e2a8"
           strokeWidth="2"
+          strokeOpacity="0.22"
+          strokeDasharray="6 10"
           strokeLinecap="round"
-          strokeDasharray={`${totalLen}`}
-          strokeDashoffset={dashOffset}
-          vectorEffect="non-scaling-stroke"
-          style={{ opacity: 0.9 }}
         />
 
-        {/* Blooming golden knots along the pulled path */}
-        {knots.map((k, idx) => {
-          const lit = progress >= k.stop - 0.015;
-          return (
+        {/* Soft warm silk aura */}
+        <path
+          ref={auraPathRef}
+          d={d}
+          fill="none"
+          stroke="#f7e2a8"
+          strokeWidth="12"
+          strokeOpacity="0.32"
+          strokeLinecap="round"
+        />
+
+        {/* Main crimson Nadachadi strand */}
+        <path
+          ref={mainPathRef}
+          d={d}
+          fill="none"
+          stroke="url(#nadachadiSilk)"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
+
+        {/* Spun gold filament inside */}
+        <path
+          ref={goldPathRef}
+          d={d}
+          fill="none"
+          stroke="#f7e2a8"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeOpacity="0.9"
+        />
+
+        {/* True-round golden knots along the path */}
+        {knots.map((k, idx) => (
+          <g key={idx} transform={`translate(${k.x.toFixed(1)} ${k.y.toFixed(1)})`}>
             <g
-              key={idx}
-              transform={`translate(${k.x} ${k.y})`}
+              ref={(el) => {
+                knotRefs.current[idx] = el;
+              }}
               style={{
-                opacity: lit ? 1 : 0.22,
-                transition: 'opacity 0.5s ease',
+                opacity: 0.22,
+                transform: 'scale(0.65)',
+                transformOrigin: '0 0',
+                transition: 'opacity 0.4s ease, transform 0.4s cubic-bezier(0.22,1,0.36,1)',
               }}
             >
-              {lit && (
-                <circle r="13" fill="#f7e2a8" opacity="0.22" />
-              )}
-              <circle
-                r={lit ? 5.5 : 3.5}
-                fill={lit ? '#f7e2a8' : '#d4af37'}
-                stroke="#8b1526"
-                strokeWidth="1.6"
-              />
+              <circle r="13" fill="#f7e2a8" opacity="0.28" />
+              <circle r="6" fill="#d4af37" stroke="#8b1526" strokeWidth="2" />
+              <circle r="2" fill="#fff8e6" />
             </g>
-          );
-        })}
+          </g>
+        ))}
 
-        {/* Live traveling gold bead / diya tip leading the thread */}
-        <g transform={`translate(${tip.x} ${tip.y})`} filter="url(#threadGlow)">
-          <circle r="15" fill="#f7e2a8" opacity="0.35" />
+        {/* Live traveling golden bead at exact tip of thread */}
+        <g ref={tipRef} transform={`translate(${size.w / 2} 0)`}>
+          <circle r="16" fill="#f7e2a8" opacity="0.32" />
           <circle r="8" fill="#d4af37" stroke="#fff8e6" strokeWidth="2.5" />
           <circle r="3" fill="#8b1526" />
         </g>
       </svg>
     </div>
   );
-}
+});
+
+export default SacredThread;

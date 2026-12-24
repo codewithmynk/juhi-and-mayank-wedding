@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 
 export const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
@@ -12,87 +12,118 @@ export const easeInOutCubic = (t) => {
 };
 
 /**
- * Smoothly tracks scroll progress (0 -> 1) within a container element
- * using a damped requestAnimationFrame loop (Bythread-style silk feel).
+ * Single centralized 60fps scroll engine (zero React re-renders during scroll!).
+ *
+ * For every element inside `containerRef`:
+ *  - On the container itself: writes `--p` (0 -> 1 overall scroll progress)
+ *  - On any element with `[data-scroll-item]`: computes real viewport arrival progress
+ *    (0 when entering bottom of viewport -> 1 when centered comfortably on screen)
+ *    and writes `--sp` (0 -> 1) and `--sp-inv` (1 -> 0) directly via inline CSS vars.
+ *  - On any element with `[data-scroll-sticky]`: writes `--hp` (0 -> 1) across its pinned range.
+ *  - Calls optional `onProgress(smoothP)` callback inside RAF so SVG paths & beads move
+ *    at locked 60-120fps without triggering React renders!
  */
-export function useSmoothContainerProgress(containerRef, active = true) {
-  const [state, setState] = useState({ progress: 0, scrollY: 0, maxScroll: 1 });
-  const targetRef = useRef(0);
-  const currentRef = useRef(0);
-  const rafRef = useRef(null);
-
+export function useScrollChoreography(containerRef, onProgress, active = true) {
   useEffect(() => {
     if (!active) return undefined;
+    const container = containerRef.current;
+    if (!container) return undefined;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const computeTarget = () => {
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
+    let rafId = 0;
+    let running = true;
+    const itemCurrent = new WeakMap();
+    let smoothGlobal = 0;
+    let smoothHero = 0;
+
+    const applyAll = (instant = false) => {
       const vh = window.innerHeight || 1;
-      const total = Math.max(1, el.offsetHeight - vh);
-      const passed = clamp(-rect.top, 0, total);
-      targetRef.current = passed / total;
-      if (prefersReduced) {
-        currentRef.current = targetRef.current;
-        setState({ progress: currentRef.current, scrollY: window.scrollY, maxScroll: total });
+      const cRect = container.getBoundingClientRect();
+      const total = Math.max(1, container.offsetHeight - vh);
+      const targetGlobal = clamp(-cRect.top / total);
+
+      if (instant || prefersReduced) smoothGlobal = targetGlobal;
+      else smoothGlobal += (targetGlobal - smoothGlobal) * 0.14;
+
+      if (Math.abs(targetGlobal - smoothGlobal) < 0.0005) smoothGlobal = targetGlobal;
+      container.style.setProperty('--p', smoothGlobal.toFixed(4));
+      if (onProgress) onProgress(smoothGlobal);
+
+      // Pinned hero curtain progress
+      const heroEl = container.querySelector('[data-scroll-sticky]');
+      if (heroEl) {
+        const hRect = heroEl.getBoundingClientRect();
+        const hTotal = Math.max(1, heroEl.offsetHeight - vh);
+        const targetHero = clamp(-hRect.top / hTotal);
+        if (instant || prefersReduced) smoothHero = targetHero;
+        else smoothHero += (targetHero - smoothHero) * 0.16;
+        if (Math.abs(targetHero - smoothHero) < 0.0005) smoothHero = targetHero;
+        heroEl.style.setProperty('--hp', smoothHero.toFixed(4));
+      }
+
+      // Per-element exact viewport progress (works identically on EVERY screen height!)
+      const items = container.querySelectorAll('[data-scroll-item]');
+      let needsMore = Math.abs(targetGlobal - smoothGlobal) > 0.0006;
+
+      items.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        // Start animating when top hits 96% of viewport, reach crisp 1.0 when top hits 56% of viewport
+        const startY = vh * 0.96;
+        const endY = vh * 0.54;
+        const raw = clamp((startY - r.top) / (startY - endY || 1));
+        const eased = easeOutCubic(raw);
+
+        const prev = itemCurrent.has(el) ? itemCurrent.get(el) : instant ? eased : 0;
+        const next = instant || prefersReduced ? eased : prev + (eased - prev) * 0.18;
+        const finalVal = Math.abs(eased - next) < 0.001 ? eased : next;
+        itemCurrent.set(el, finalVal);
+
+        el.style.setProperty('--sp', finalVal.toFixed(4));
+        el.style.setProperty('--sp-inv', (1 - finalVal).toFixed(4));
+
+        if (Math.abs(eased - finalVal) > 0.001) needsMore = true;
+      });
+
+      return needsMore;
+    };
+
+    const scheduleTick = () => {
+      if (rafId || !running) return;
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    const loop = () => {
+      rafId = 0;
+      if (!running) return;
+      const keepGoing = applyAll(false);
+      if (keepGoing) {
+        rafId = window.requestAnimationFrame(loop);
       }
     };
 
-    const tick = () => {
-      const diff = targetRef.current - currentRef.current;
-      if (Math.abs(diff) > 0.00035) {
-        currentRef.current += diff * 0.11;
-        const el = containerRef.current;
-        const vh = window.innerHeight || 1;
-        const total = el ? Math.max(1, el.offsetHeight - vh) : 1;
-        setState({
-          progress: clamp(currentRef.current),
-          scrollY: window.scrollY,
-          maxScroll: total,
-        });
-      }
-      rafRef.current = window.requestAnimationFrame(tick);
-    };
+    // Initial instant snap so above-the-fold hero is crisp on frame 1!
+    applyAll(true);
 
-    computeTarget();
-    currentRef.current = targetRef.current;
-    const el = containerRef.current;
-    const vh = window.innerHeight || 1;
-    setState({
-      progress: currentRef.current,
-      scrollY: window.scrollY,
-      maxScroll: el ? Math.max(1, el.offsetHeight - vh) : 1,
-    });
+    window.addEventListener('scroll', scheduleTick, { passive: true });
+    window.addEventListener('resize', scheduleTick, { passive: true });
 
-    window.addEventListener('scroll', computeTarget, { passive: true });
-    window.addEventListener('resize', computeTarget, { passive: true });
-    if (!prefersReduced) {
-      rafRef.current = window.requestAnimationFrame(tick);
+    // Recompute if container height changes (images load, filter changes)
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleTick);
+      ro.observe(container);
     }
 
     return () => {
-      window.removeEventListener('scroll', computeTarget);
-      window.removeEventListener('resize', computeTarget);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      running = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleTick);
+      window.removeEventListener('resize', scheduleTick);
+      if (ro) ro.disconnect();
     };
-  }, [containerRef, active]);
-
-  return state;
-}
-
-/**
- * Returns smoothed local progress (0 -> 1) as a section travels through the viewport.
- */
-export function elementViewportProgress(el, startRatio = 0.92, endRatio = 0.35) {
-  if (!el || typeof window === 'undefined') return 0;
-  const rect = el.getBoundingClientRect();
-  const vh = window.innerHeight || 1;
-  const startPx = vh * startRatio;
-  const endPx = vh * endRatio;
-  return clamp((startPx - rect.top) / (startPx - endPx || 1));
+  }, [containerRef, onProgress, active]);
 }
