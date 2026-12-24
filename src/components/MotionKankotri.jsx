@@ -10,6 +10,7 @@ import {
 } from '../data/weddingData';
 import { useScrollChoreography } from '../utils/scrollMotion';
 import { Divider } from './Ornaments';
+import RosePetalFall from './RosePetalFall';
 import SacredThread from './SacredThread';
 import TugScoreboard from './TugScoreboard';
 
@@ -85,6 +86,9 @@ export default function MotionKankotri({
       ref={storyRef}
       className="relative w-full overflow-x-clip bg-gradient-to-b from-[#fdfaf6] via-[#f9eeee] to-[#fdfaf6]"
     >
+      {/* SILKY 60FPS ROSE PETAL SNOWFALL */}
+      <RosePetalFall active density="normal" />
+
       {/* PIXEL-EXACT SACRED NADACHADI SILK THREAD (0% stretching, 60-120fps) */}
       <SacredThread ref={threadRef} hostRef={storyRef} />
 

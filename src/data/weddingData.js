@@ -21,6 +21,8 @@ export const ASSETS = {
   audioGarba: './a/garba.8fee4f5c65.m4a',
   audioProcession: './a/procession.4c2e7ae3aa.m4a',
   audioShehnai: './a/mangal.6c65345724.m4a',
+  vadodaraBg: './a/vadodara-pol-bg.jpg',
+  cycleCourier: './a/royal-cycle-courier.jpg',
 };
 
 export const WEDDING_COUNTDOWN_TARGET = '2027-04-01T00:00:00+05:30';
