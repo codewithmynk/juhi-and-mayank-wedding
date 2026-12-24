@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, Gamepad2, Sparkles } from 'lucide-react';
 import { ASSETS, TEXT } from './data/weddingData';
 import { music, sfx } from './utils/audio';
+import CycleDeliveryIntro from './components/CycleDeliveryIntro';
 import EntryGate from './components/EnvelopeGate';
 import Navbar from './components/Navbar';
 import MotionKankotri from './components/MotionKankotri';
@@ -37,7 +38,8 @@ export default function App() {
       return 'gu';
     }
   });
-  const [opened, setOpened] = useState(false);
+  const [introStage, setIntroStage] = useState('cycle'); // 'cycle' | 'envelope' | 'opened'
+  const opened = introStage === 'opened';
   const [familySide, setFamilySide] = useState('var');
   const [scheduleFilter, setScheduleFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('card');
@@ -111,14 +113,14 @@ export default function App() {
       if (jumpToGames) setActiveTab('games');
       return;
     }
-    setOpened(true);
+    setIntroStage('opened');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleReplayEnvelope = () => {
     setActiveGame(null);
     setActiveTab('card');
-    setOpened(false);
+    setIntroStage('cycle');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -174,7 +176,16 @@ export default function App() {
 
   return (
     <div className="min-h-[100dvh] bg-[#fdfaf6] text-[#281416] flex flex-col">
-      {!opened && (
+      {introStage === 'cycle' && (
+        <CycleDeliveryIntro
+          lang={lang}
+          t={t}
+          onToggleLang={() => setLang(lang === 'gu' ? 'en' : 'gu')}
+          onComplete={() => setIntroStage('envelope')}
+        />
+      )}
+
+      {introStage === 'envelope' && (
         <EntryGate
           lang={lang}
           t={t}

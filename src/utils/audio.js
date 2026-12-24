@@ -71,6 +71,21 @@ class WeddingAudioEngine {
       this.playTone(f, 'triangle', 0.22, 0.12, i * 0.09)
     );
   }
+
+  playCycleBell() {
+    // Classic vintage brass bicycle bell "Tring-Tring!"
+    [0, 0.16].forEach((d) => {
+      this.playTone(1760, 'sine', 0.24, 0.09, d);
+      this.playTone(3520, 'triangle', 0.14, 0.05, d);
+      this.playTone(2637, 'sine', 0.18, 0.04, d + 0.02);
+    });
+  }
+
+  playEnvelopeWhoosh() {
+    this.playTone(280, 'sine', 0.26, 0.06, 0);
+    this.playTone(460, 'triangle', 0.28, 0.07, 0.08);
+    this.playTone(698, 'sine', 0.22, 0.05, 0.16);
+  }
 }
 
 export const sfx = new WeddingAudioEngine();
