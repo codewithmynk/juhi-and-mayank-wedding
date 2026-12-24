@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, Gamepad2, Sparkles } from 'lucide-react';
 import { ASSETS, TEXT } from './data/weddingData';
 import { music, sfx } from './utils/audio';
-import EntryGate from './components/EntryGate';
+import EntryGate from './components/EnvelopeGate';
 import Navbar from './components/Navbar';
-import KankotriView from './components/KankotriView';
+import MotionKankotri from './components/MotionKankotri';
 import ScheduleView from './components/ScheduleView';
 import GamesArcade from './components/GamesArcade';
 import JaanDashGame from './games/JaanDashGame';
@@ -98,16 +98,27 @@ export default function App() {
     else if (activeTab === 'card') music.setMood('sacred');
   }, [activeTab, opened, activeGame]);
 
-  const handleEnterFromGate = (side, jumpToGames, startOnly) => {
-    if (startOnly) {
+  const handleEnterFromGate = (side, jumpToGames, phase) => {
+    if (phase === 'audio') {
       sfx.init();
       music.startWithDoorSound();
+      return;
+    }
+    if (phase === 'select') {
+      sfx.playWin();
       setFamilySide(side);
       setScheduleFilter(side === 'kanya' ? 'kanya' : 'var');
       if (jumpToGames) setActiveTab('games');
       return;
     }
     setOpened(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleReplayEnvelope = () => {
+    setActiveGame(null);
+    setActiveTab('card');
+    setOpened(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -241,15 +252,18 @@ export default function App() {
 
       <main className="flex-1 pb-dock">
         {activeTab === 'card' && (
-          <KankotriView
+          <MotionKankotri
             lang={lang}
             t={t}
             familySide={familySide}
             teamPoints={teamPoints}
             onSelectSide={handleSelectSide}
             onOpenGames={() => switchTab('games')}
+            onLaunchGame={handleLaunchGame}
             onOpenSchedule={() => switchTab('schedule')}
             onShareWhatsApp={handleShareWhatsApp}
+            onReplayEnvelope={handleReplayEnvelope}
+            onMoodChange={(mood) => music.setMood(mood)}
           />
         )}
         {activeTab === 'schedule' && (

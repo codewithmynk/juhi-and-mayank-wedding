@@ -323,3 +323,284 @@ body {
 .pb-dock {
   padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
+
+/* ===================================================================== */
+/* LUXURY 3D WAX-SEALED ENVELOPE (leinvite-inspired tactile reveal)      */
+/* ===================================================================== */
+.env-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #f5ece0 52%, #e6d6c3 100%);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.env-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: var(--paper-tex);
+  background-size: 460px 460px;
+}
+
+.env-backdrop.env-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.env-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.env-mote {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f7e2a8 0%, #d4af37 60%, transparent 100%);
+  opacity: 0.48;
+  animation: moteFloat 8s ease-in-out infinite alternate;
+}
+
+@keyframes moteFloat {
+  0% { transform: translateY(0) scale(0.8); opacity: 0.25; }
+  100% { transform: translateY(-28px) scale(1.25); opacity: 0.72; }
+}
+
+.env-stage {
+  position: relative;
+  z-index: 10;
+  width: min(92vw, 410px);
+  aspect-ratio: 1.44 / 1;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.env-stage-card-out {
+  transform: perspective(1800px) translateY(58px) !important;
+}
+
+.env-shadow {
+  position: absolute;
+  inset: 14px 8px -18px 8px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(74, 7, 17, 0.32), rgba(74, 7, 17, 0.06) 65%, transparent 80%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.env-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: #f5e9d9;
+  transform-style: preserve-3d;
+}
+
+.env-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #8b1526 0%, #5c0a16 100%);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  z-index: 1;
+}
+
+/* Rising Kankotri Letter Card */
+.env-letter {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 6%;
+  min-height: 88%;
+  z-index: 2;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf9 0%, #fdf6ea 100%);
+  border: 1.5px solid #d4af37;
+  box-shadow: 0 18px 42px rgba(74, 7, 17, 0.22);
+  transform: translateY(0) scale(0.94);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), min-height 0.7s ease, z-index 0s linear 0.35s;
+}
+
+.env-letter-out {
+  transform: translateY(-48%) scale(1.02);
+  z-index: 10;
+  box-shadow: 0 32px 72px rgba(74, 7, 17, 0.3);
+}
+
+.env-letter-inner {
+  position: relative;
+  padding: 1.25rem 1.15rem;
+  text-align: center;
+}
+
+.env-letter-border {
+  position: absolute;
+  inset: 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(166, 28, 48, 0.22);
+  pointer-events: none;
+}
+
+/* Folded Envelope Front Pocket Flaps */
+.env-flap-left,
+.env-flap-right,
+.env-flap-bottom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 10px;
+}
+
+.env-flap-left {
+  z-index: 4;
+  background: linear-gradient(135deg, #fbf3e6 0%, #efe0cc 100%);
+  clip-path: polygon(0 0, 52% 52%, 0 100%);
+  box-shadow: inset -1px 0 0 rgba(212, 175, 55, 0.35);
+}
+
+.env-flap-right {
+  z-index: 4;
+  background: linear-gradient(225deg, #f8eee0 0%, #ead8c2 100%);
+  clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+  box-shadow: inset 1px 0 0 rgba(212, 175, 55, 0.35);
+}
+
+.env-flap-bottom {
+  z-index: 5;
+  background: linear-gradient(0deg, #e7d4bc 0%, #f7ede0 68%, #fcf6ec 100%);
+  clip-path: polygon(0 100%, 50% 45%, 100% 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+}
+
+/* Top Hinged 3D Flap */
+.env-flap-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60%;
+  z-index: 6;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 0.85s cubic-bezier(0.42, 0, 0.2, 1), z-index 0s linear 0.42s;
+  pointer-events: none;
+}
+
+.env-flap-top-open {
+  transform: rotateX(-180deg);
+  z-index: 1;
+}
+
+.env-flap-top-front,
+.env-flap-top-inside {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.env-flap-top-front {
+  background: linear-gradient(180deg, #fcf6ed 0%, #eedbc3 100%);
+  filter: drop-shadow(0 6px 10px rgba(74, 7, 17, 0.14));
+}
+
+.env-flap-top-inside {
+  transform: rotateX(180deg);
+  background: linear-gradient(180deg, #5c0a16 0%, #8b1526 100%);
+  overflow: hidden;
+}
+
+.env-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(212, 175, 55, 0.45), transparent);
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Wax Seal Centered on Flap Point */
+.env-seal-btn {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  width: clamp(94px, 24vw, 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 12px 24px rgba(74, 7, 17, 0.42));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.env-seal-btn:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.env-seal-broken {
+  transform: translate(-50%, -50%) scale(1.42) rotate(12deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Gold Sparkle Burst on Seal Break */
+.env-burst {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 0;
+  height: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.env-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8e6 0%, #d4af37 70%, transparent 100%);
+  transform: rotate(var(--angle)) translateY(0);
+  animation: sparkFly 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sparkFly {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-88px) scale(0.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env-stage,
+  .env-flap-top,
+  .env-letter,
+  .env-mote,
+  .sway,
+  .haar-sway,
+  .fl-item,
+  .seal-ring {
+    animation: none !important;
+    transition: none !important;
+  }
+}
