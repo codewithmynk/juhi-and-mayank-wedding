@@ -490,7 +490,7 @@ export default function CycleDeliveryIntro({ lang, t, onToggleLang, onComplete }
         style={{ opacity: 0, willChange: 'transform, opacity' }}
         aria-hidden="true"
       >
-        <div className="relative w-64 sm:w-80 aspect-[1.44/1] rounded-xl bg-gradient-to-br from-[#fffdf9] to-[#efe0cc] border-2 border-[#d4af37] shadow-[0_30px_65px_rgba(74,7,17,0.35)] overflow-hidden">
+        <div className="relative w-[min(88vw,390px)] aspect-[1.48/1] rounded-lg bg-gradient-to-br from-[#fffdf9] to-[#efe0cc] border border-[#c8ad8b] shadow-[0_30px_65px_rgba(74,7,17,0.35)] overflow-hidden">
           <div
             className="absolute inset-0"
             style={{
